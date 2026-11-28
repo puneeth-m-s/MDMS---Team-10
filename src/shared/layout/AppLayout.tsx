@@ -33,6 +33,8 @@ export function AppLayout({ role }: { role: UserRole }) {
   const location = useLocation()
   const navigate = useNavigate()
   const roleName = roleNames[role]
+  const profileName = window.localStorage.getItem('mdms-user-name') || (role === 'end-user' ? 'Ananya Rao' : role === 'zone-admin' ? 'Sahana Nayak' : 'Meera Kulkarni')
+  const profileInitials = profileName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -54,7 +56,7 @@ export function AppLayout({ role }: { role: UserRole }) {
       <nav className="side-nav" aria-label={`${roleName} navigation`}>
         {menus[role].map((item) => <NavLink key={item.path} to={item.path} className={({ isActive }) => `nav-link ${isActive ? 'nav-active' : ''}`}><span className="nav-icon" aria-hidden="true">{item.icon}</span>{item.label}</NavLink>)}
       </nav>
-      <div className="sidebar-bottom"><div className="sidebar-foot">MDMS · Phase 1 <span>v1.0</span></div></div>
+      <div className="sidebar-bottom"><div className="sidebar-foot">MDMS <span>v1.0</span></div></div>
     </aside>
     <div className="main-column">
       <header className="topbar">
@@ -64,7 +66,7 @@ export function AppLayout({ role }: { role: UserRole }) {
           <label className="language-select"><span className="globe">◎</span><select aria-label="Language"><option>English</option><option>ಕನ್ನಡ</option><option>हिन्दी</option></select></label>
           <button type="button" className="icon-button notification-button" aria-label="Notifications, 3 unread" onClick={() => navigate(role === 'end-user' ? '/user/alerts' : role === 'zone-admin' ? '/zone/alerts' : '/enterprise/alerts')}><svg className="bell-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg><i>3</i></button>
           <button type="button" className="theme-button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}><span>{theme === 'light' ? '☾' : '☀'}</span></button>
-          <div className="profile-wrap"><button type="button" className="profile-trigger" aria-expanded={profileOpen} onClick={() => setProfileOpen(!profileOpen)}><span className="avatar">{role === 'end-user' ? 'AR' : role === 'zone-admin' ? 'SN' : 'MK'}</span><span className="profile-name">{role === 'end-user' ? 'Ananya Rao' : role === 'zone-admin' ? 'Sahana Nayak' : 'Meera Kulkarni'}<small>{roleName}</small></span><span className="chevron">⌄</span></button>{profileOpen && <div className="profile-menu"><button onClick={() => navigate('/profile')}>Profile</button><button onClick={() => navigate('/profile')}>Settings</button><button onClick={() => navigate('/login')}>Log out</button></div>}</div>
+          <div className="profile-wrap"><button type="button" className="profile-trigger" aria-expanded={profileOpen} onClick={() => setProfileOpen(!profileOpen)}><span className="avatar">{profileInitials}</span><span className="profile-name">{profileName}<small>{roleName}</small></span><span className="chevron">⌄</span></button>{profileOpen && <div className="profile-menu"><button onClick={() => navigate('/profile')}>Profile</button><button onClick={() => navigate('/profile')}>Settings</button><button onClick={() => { window.localStorage.removeItem('mdms-user-id'); window.localStorage.removeItem('mdms-user-email'); window.localStorage.removeItem('mdms-user-name'); window.localStorage.removeItem('mdms-role'); navigate('/login') }}>Log out</button></div>}</div>
         </div>
       </header>
       <main className="page-content"><Outlet /></main>

@@ -4,6 +4,7 @@ import type { AlertRecord, AuditLog, ConsumptionPoint, EnterpriseSettings, Meter
 export const listZones = (query: Query = {}) => getList<Zone>('zones', query)
 export const pageZones = (query: Query = {}) => getPage<Zone>('zones', query)
 export const getZone = (id: string) => getOne<Zone>('zones', id)
+export const getEnterpriseUser = (id: string) => getOne<UserRecord>('users', id)
 export const listEnterpriseMeters = (query: Query = {}) => getList<Meter>('meters', query)
 export const pageEnterpriseMeters = (query: Query = {}) => getPage<Meter>('meters', query)
 export const listEnterpriseUsers = (query: Query = {}) => getList<UserRecord>('users', query)
@@ -22,4 +23,4 @@ export const enterprisePageResources: Record<string, (query: Query) => Promise<P
 export const enterpriseListResources: Record<string, (query: Query) => Promise<unknown[]>> = {
   zones: listZones, meters: listEnterpriseMeters, users: listEnterpriseUsers, alerts: listEnterpriseAlerts, auditLogs: listAuditLogs, chartSeries: listEnterpriseSeries,
 }
-export const enterpriseRecordResources: Record<string, (id: string) => Promise<unknown>> = { zones: getZone, enterpriseSettings: getEnterpriseSettings }
+export const enterpriseRecordResources: Record<string, (id: string) => Promise<unknown>> = { zones: getZone, users: getEnterpriseUser, enterpriseSettings: getEnterpriseSettings }

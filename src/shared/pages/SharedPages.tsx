@@ -8,7 +8,8 @@ const demoUser: Record<UserRole, string> = { 'end-user': 'customer-001', 'zone-a
 
 export function ProfilePage() {
   const role = (window.localStorage.getItem('mdms-role') as UserRole | null) ?? 'end-user'
-  const { data, loading, error: loadError } = useApiRecord<UserRecord>('users', demoUser[role])
+  const userId = window.localStorage.getItem('mdms-user-id') || demoUser[role]
+  const { data, loading, error: loadError } = useApiRecord<UserRecord>('users', userId)
   const [tab, setTab] = useState('Profile')
   const [name, setName] = useState<string | null>(null)
   const [email, setEmail] = useState<string | null>(null)

@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { PasswordInput, TextInput, Toast } from '../../../shared/components/ui'
+import { getList } from '../../../services/dataService'
+import type { UserRecord, UserRole } from '../../../shared/types'
 
 function AuthBrand() {
   return <div className="auth-brand"><span className="brand-mark">M</span><span>MDMS</span></div>
@@ -12,11 +14,29 @@ export function LoginPage() {
   const [remember, setRemember] = useState(true)
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
   const navigate = useNavigate()
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const next = { email: !/^\S+@\S+\.\S+$/.test(email) ? 'Enter a valid email address.' : '', password: password.length < 1 ? 'Password is required.' : '' }
+    const normalizedEmail = email.trim().toLowerCase()
+    const next = {
+      email: !normalizedEmail ? 'Email address is required.' : !/^\S+@\S+\.\S+$/.test(normalizedEmail) ? 'Enter a valid email address.' : '',
+      password: !password ? 'Password is required.' : '',
+    }
     setErrors(next)
-    if (!next.email && !next.password) navigate('/user/dashboard')
+    if (next.email || next.password) return
+    let user: UserRecord | undefined
+    if (normalizedEmail) {
+      try { user = (await getList<UserRecord>('users', { email: normalizedEmail }))[0] } catch { /* Demo access should still work if JSON Server is offline. */ }
+    }
+    const knownRole: Record<string, UserRole> = { 'meera.kulkarni@meterwise.in': 'enterprise', 'admin.mangalore@meterwise.in': 'zone-admin' }
+    const role = user?.role ?? knownRole[normalizedEmail] ?? 'end-user'
+    const fallbackIds: Record<UserRole, string> = { 'end-user': 'customer-001', 'zone-admin': 'admin-mangalore', enterprise: 'enterprise-admin' }
+    const displayName = user?.name ?? (normalizedEmail ? normalizedEmail.split('@')[0] : 'Demo User')
+    window.localStorage.setItem('mdms-role', role)
+    window.localStorage.setItem('mdms-user-id', user?.id ?? fallbackIds[role])
+    window.localStorage.setItem('mdms-user-email', normalizedEmail)
+    window.localStorage.setItem('mdms-user-name', displayName)
+    const destinations: Record<UserRole, string> = { 'end-user': '/user/dashboard', 'zone-admin': '/zone/dashboard', enterprise: '/enterprise/dashboard' }
+    navigate(destinations[role])
   }
   return <div className="auth-page"><div className="auth-wrap"><AuthBrand /><section className="auth-card"><p className="eyebrow">WELCOME BACK</p><h1>Sign in to Meterwise</h1><p>Manage your meter data from one clear workspace.</p><form className="auth-form" onSubmit={submit} noValidate><TextInput label="Email address" value={email} onChange={setEmail} type="email" placeholder="you@example.com" autoComplete="email" error={errors.email} /><PasswordInput label="Password" value={password} onChange={setPassword} error={errors.password} /><div className="auth-options"><label className="form-check"><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />Remember me</label><Link className="text-button" to="/forgot-password">Forgot password?</Link></div><button type="submit" className="button button-primary">Sign in <span>→</span></button></form><div className="auth-foot"><span>Secure access to your energy data</span></div></section><section className="role-switcher"><p>Phase 1 demo · choose a workspace to continue</p><div className="role-links"><Link to="/user/dashboard">End-user</Link><Link to="/zone/dashboard">Zone admin</Link><Link to="/enterprise/dashboard">Enterprise</Link></div></section></div></div>
 }

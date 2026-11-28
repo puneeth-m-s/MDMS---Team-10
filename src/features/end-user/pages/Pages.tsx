@@ -5,20 +5,22 @@ import { useApiList, useApiRecord } from '../../../shared/components/useApi'
 import { ChartCard, EmptyState, Loader, PageHeader, StatCard, StatusBadge } from '../../../shared/components/ui'
 import type { Bill, BillDay, ConsumptionPoint, Meter, NotificationRecord, Reading, UserRecord, Zone } from '../types'
 
-const DEMO_USER = 'customer-001'
+const DEMO_USER = window.localStorage.getItem('mdms-user-id') || 'customer-001'
 const DEMO_ZONE = 'zone-mangalore'
+const currentUserId = () => window.localStorage.getItem('mdms-user-id') || DEMO_USER
 const formatMoney = (amount: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount)
 const formatDate = (date: string) => new Date(`${date.slice(0, 10)}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 
 export function DashboardPage() {
   const [range, setRange] = useState('Week')
-  const { data: user } = useApiRecord<UserRecord>('users', DEMO_USER)
-  const { data: zone } = useApiRecord<Zone>('zones', DEMO_ZONE)
-  const { data: meters } = useApiList<Meter>('meters', { ownerId: DEMO_USER })
+  const userId = currentUserId()
+  const { data: user } = useApiRecord<UserRecord>('users', userId)
+  const { data: zone } = useApiRecord<Zone>('zones', user?.zoneId ?? DEMO_ZONE)
+  const { data: meters } = useApiList<Meter>('meters', { ownerId: userId })
   const meter = meters[0]
   const { data: recentReading } = useApiList<Reading>('readings', { meterId: meter?.id ?? '', date: meter?.lastReadingAt.slice(0, 10) ?? '' })
-  const { data: bills } = useApiList<Bill>('bills', { userId: DEMO_USER, _sort: '-month' })
-  const { data: series } = useApiList<ConsumptionPoint>('chartSeries', { scope: 'user', scopeId: DEMO_USER, range: range.toLowerCase(), _sort: 'period' })
+  const { data: bills } = useApiList<Bill>('bills', { userId, _sort: '-month' })
+  const { data: series } = useApiList<ConsumptionPoint>('chartSeries', { scope: 'user', scopeId: userId, range: range.toLowerCase(), _sort: 'period' })
   const latestBill = bills[0]
   const lastPaid = bills.find((bill) => bill.status === 'Paid')
   const outstanding = bills.filter((bill) => bill.status !== 'Paid').reduce((sum, bill) => sum + bill.amount, 0)

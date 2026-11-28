@@ -46,9 +46,9 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
   return <label className="toggle-row"><span>{label}</span><button type="button" role="switch" aria-checked={checked} className={`switch ${checked ? 'is-on' : ''}`} onClick={() => onChange(!checked)}><span /></button></label>
 }
 
-export function PasswordInput({ label, value, onChange, error, hint, required = true }: { label: string; value: string; onChange: (value: string) => void; error?: string; hint?: string; required?: boolean }) {
+export function PasswordInput({ label, value, onChange, error, hint, placeholder, required = true }: { label: string; value: string; onChange: (value: string) => void; error?: string; hint?: string; placeholder?: string; required?: boolean }) {
   const [visible, setVisible] = useState(false)
-  return <Field label={label} error={error} hint={hint}><span className="password-wrap"><input type={visible ? 'text' : 'password'} value={value} onChange={(event) => onChange(event.target.value)} required={required} autoComplete="new-password" /><button type="button" className="text-button password-toggle" onClick={() => setVisible(!visible)}>{visible ? 'Hide' : 'Show'}</button></span></Field>
+  return <Field label={label} error={error} hint={hint}><span className="password-wrap"><input type={visible ? 'text' : 'password'} value={value} onChange={(event) => onChange(event.target.value)} required={required} placeholder={placeholder ?? label} autoComplete="new-password" /><button type="button" className="text-button password-toggle" onClick={() => setVisible(!visible)}>{visible ? 'Hide' : 'Show'}</button></span></Field>
 }
 
 export function Modal({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
