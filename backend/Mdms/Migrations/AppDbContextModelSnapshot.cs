@@ -30,10 +30,6 @@ namespace Mdms.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("Message")
-                        .IsRequired()
-                        .HasColumnType("text");
-
                     b.Property<string>("MeterId")
                         .IsRequired()
                         .HasColumnType("text");
@@ -46,11 +42,15 @@ namespace Mdms.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("Type")
+                    b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("ZoneId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ZoneName")
                         .IsRequired()
                         .HasColumnType("text");
 
@@ -106,10 +106,10 @@ namespace Mdms.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<DateOnly>("JoinedOn")
+                    b.Property<DateOnly>("JoinedAt")
                         .HasColumnType("date");
 
-                    b.Property<int>("MeterCount")
+                    b.Property<int?>("MeterCount")
                         .HasColumnType("integer");
 
                     b.Property<string>("Name")
@@ -183,17 +183,6 @@ namespace Mdms.Migrations
                     b.Property<DateOnly>("DueDate")
                         .HasColumnType("date");
 
-                    b.Property<decimal>("EnergyCharge")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("numeric(12,2)");
-
-                    b.Property<decimal>("FixedCharge")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("numeric(12,2)");
-
-                    b.Property<DateOnly>("IssuedOn")
-                        .HasColumnType("date");
-
                     b.Property<string>("MeterId")
                         .IsRequired()
                         .HasColumnType("text");
@@ -209,14 +198,7 @@ namespace Mdms.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<double>("Units")
-                        .HasColumnType("double precision");
-
                     b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("ZoneId")
                         .IsRequired()
                         .HasColumnType("text");
 
@@ -225,8 +207,6 @@ namespace Mdms.Migrations
                     b.HasIndex("MeterId");
 
                     b.HasIndex("UserId");
-
-                    b.HasIndex("ZoneId");
 
                     b.ToTable("Bills");
                 });
@@ -260,14 +240,17 @@ namespace Mdms.Migrations
                     b.ToTable("BillDays");
                 });
 
-            modelBuilder.Entity("Mdms.Models.ConsumptionSeries", b =>
+            modelBuilder.Entity("Mdms.Models.ChartSeries", b =>
                 {
                     b.Property<string>("Id")
                         .HasColumnType("text");
 
-                    b.Property<string>("PeriodLabel")
+                    b.Property<string>("Period")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<double>("Previous")
+                        .HasColumnType("double precision");
 
                     b.Property<string>("Range")
                         .IsRequired()
@@ -281,52 +264,48 @@ namespace Mdms.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("Unit")
-                        .IsRequired()
+                    b.Property<double>("Value")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("ZoneName")
                         .HasColumnType("text");
 
                     b.HasKey("Id");
 
-                    b.ToTable("ConsumptionSeries");
-                });
-
-            modelBuilder.Entity("Mdms.Models.DemoSession", b =>
-                {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("ConsumerId")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("ConsumerMeterId")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("EnterpriseAdminId")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("ZoneAdminId")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("ZoneId")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("DemoSession");
+                    b.ToTable("ChartSeries");
                 });
 
             modelBuilder.Entity("Mdms.Models.EnterpriseSettings", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<int>("AuditRetentionYears")
                         .HasColumnType("integer");
 
-                    b.Property<int>("DataRetentionMonths")
+                    b.Property<int>("AutoLogoutMinutes")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("DataRetentionYears")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("EmailEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("SmsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 
@@ -341,18 +320,15 @@ namespace Mdms.Migrations
                     b.Property<double>("Consumption")
                         .HasColumnType("double precision");
 
-                    b.Property<DateOnly>("Date")
-                        .HasColumnType("date");
-
-                    b.Property<int>("Hour")
-                        .HasColumnType("integer");
-
                     b.Property<string>("MeterId")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<double>("Reading")
                         .HasColumnType("double precision");
+
+                    b.Property<DateTime>("Timestamp")
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
@@ -370,7 +346,7 @@ namespace Mdms.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<DateOnly>("InstalledOn")
+                    b.Property<DateOnly>("InstalledDate")
                         .HasColumnType("date");
 
                     b.Property<double>("LastReading")
@@ -399,6 +375,10 @@ namespace Mdms.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("ZoneName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerId");
@@ -413,17 +393,17 @@ namespace Mdms.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("text");
 
-                    b.Property<double>("Consumption")
-                        .HasColumnType("double precision");
-
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
+
+                    b.Property<double>("Difference")
+                        .HasColumnType("double precision");
 
                     b.Property<string>("MeterId")
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("Note")
+                    b.Property<string>("Notes")
                         .IsRequired()
                         .HasColumnType("text");
 
@@ -446,6 +426,10 @@ namespace Mdms.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("AdminName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("text");
@@ -453,6 +437,9 @@ namespace Mdms.Migrations
                     b.Property<string>("Location")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<int>("MeterCount")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -471,42 +458,28 @@ namespace Mdms.Migrations
                     b.ToTable("Zones");
                 });
 
-            modelBuilder.Entity("Mdms.Models.ZoneComparison", b =>
-                {
-                    b.Property<string>("Id")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Period")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("ZoneId")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ZoneId");
-
-                    b.ToTable("ZoneComparison");
-                });
-
             modelBuilder.Entity("Mdms.Models.ZoneSettings", b =>
                 {
                     b.Property<string>("Id")
                         .HasColumnType("text");
 
-                    b.Property<int>("AbnormalReadingsPerDay")
+                    b.Property<int>("AbnormalFrequencyHours")
                         .HasColumnType("integer");
 
-                    b.Property<double>("HighConsumptionKwh")
+                    b.Property<bool>("EmailEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<double>("HighConsumption")
                         .HasColumnType("double precision");
 
                     b.Property<int>("InactiveMeterDays")
                         .HasColumnType("integer");
 
-                    b.Property<double>("LowConsumptionKwh")
+                    b.Property<double>("LowConsumption")
                         .HasColumnType("double precision");
+
+                    b.Property<bool>("SmsEnabled")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("ZoneId")
                         .IsRequired()
@@ -517,37 +490,6 @@ namespace Mdms.Migrations
                     b.HasIndex("ZoneId");
 
                     b.ToTable("ZoneSettings");
-                });
-
-            modelBuilder.Entity("Mdms.Models.ZoneSummary", b =>
-                {
-                    b.Property<string>("Id")
-                        .HasColumnType("text");
-
-                    b.Property<int>("ActiveMeters")
-                        .HasColumnType("integer");
-
-                    b.Property<double>("AvgKwhPerMeter")
-                        .HasColumnType("double precision");
-
-                    b.Property<double>("LastMonthKwh")
-                        .HasColumnType("double precision");
-
-                    b.Property<int>("TotalConsumers")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("TotalMeters")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("ZoneId")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ZoneId");
-
-                    b.ToTable("ZoneSummaries");
                 });
 
             modelBuilder.Entity("Mdms.Models.Alert", b =>
@@ -579,27 +521,6 @@ namespace Mdms.Migrations
                     b.HasOne("Mdms.Models.Zone", null)
                         .WithMany()
                         .HasForeignKey("ZoneId");
-
-                    b.OwnsOne("Mdms.Models.NotificationPrefs", "NotificationPrefs", b1 =>
-                        {
-                            b1.Property<string>("AppUserId");
-
-                            b1.Property<bool>("Email");
-
-                            b1.Property<bool>("Sms");
-
-                            b1.HasKey("AppUserId");
-
-                            b1.ToTable("Users");
-
-                            b1.ToJson("NotificationPrefs");
-
-                            b1.WithOwner()
-                                .HasForeignKey("AppUserId");
-                        });
-
-                    b.Navigation("NotificationPrefs")
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("Mdms.Models.Bill", b =>
@@ -615,12 +536,6 @@ namespace Mdms.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.HasOne("Mdms.Models.Zone", null)
-                        .WithMany()
-                        .HasForeignKey("ZoneId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("Mdms.Models.BillDay", b =>
@@ -629,106 +544,6 @@ namespace Mdms.Migrations
                         .WithMany()
                         .HasForeignKey("BillId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Mdms.Models.ConsumptionSeries", b =>
-                {
-                    b.OwnsMany("Mdms.Models.SeriesPoint", "Points", b1 =>
-                        {
-                            b1.Property<string>("ConsumptionSeriesId");
-
-                            b1.Property<int>("__synthesizedOrdinal")
-                                .ValueGeneratedOnAdd();
-
-                            b1.Property<string>("Label")
-                                .IsRequired();
-
-                            b1.Property<double>("Value");
-
-                            b1.HasKey("ConsumptionSeriesId", "__synthesizedOrdinal");
-
-                            b1.ToTable("ConsumptionSeries");
-
-                            b1.ToJson("Points");
-
-                            b1.WithOwner()
-                                .HasForeignKey("ConsumptionSeriesId");
-                        });
-
-                    b.Navigation("Points");
-                });
-
-            modelBuilder.Entity("Mdms.Models.EnterpriseSettings", b =>
-                {
-                    b.OwnsOne("Mdms.Models.EnterprisePolicies", "Policies", b1 =>
-                        {
-                            b1.Property<int>("EnterpriseSettingsId");
-
-                            b1.Property<int>("AuditLogRetentionMonths");
-
-                            b1.Property<int>("AutoLogoutMinutes");
-
-                            b1.HasKey("EnterpriseSettingsId");
-
-                            b1.ToTable("EnterpriseSettings");
-
-                            b1.ToJson("Policies");
-
-                            b1.WithOwner()
-                                .HasForeignKey("EnterpriseSettingsId");
-                        });
-
-                    b.OwnsOne("Mdms.Models.NotificationChannels", "NotificationDefaults", b1 =>
-                        {
-                            b1.Property<int>("EnterpriseSettingsId");
-
-                            b1.Property<bool>("Email");
-
-                            b1.Property<bool>("Push");
-
-                            b1.Property<bool>("Sms");
-
-                            b1.HasKey("EnterpriseSettingsId");
-
-                            b1.ToTable("EnterpriseSettings");
-
-                            b1.ToJson("NotificationDefaults");
-
-                            b1.WithOwner()
-                                .HasForeignKey("EnterpriseSettingsId");
-                        });
-
-                    b.OwnsOne("Mdms.Models.Localisation", "Localisation", b1 =>
-                        {
-                            b1.Property<int>("EnterpriseSettingsId");
-
-                            b1.Property<string>("Currency")
-                                .IsRequired();
-
-                            b1.Property<string>("DefaultLanguage")
-                                .IsRequired();
-
-                            b1.Property<string>("TimeZone")
-                                .IsRequired();
-
-                            b1.HasKey("EnterpriseSettingsId");
-
-                            b1.ToTable("EnterpriseSettings");
-
-                            b1.ToJson("Localisation");
-
-                            b1.WithOwner()
-                                .HasForeignKey("EnterpriseSettingsId");
-                        });
-
-                    b.Navigation("Localisation")
-                        .IsRequired();
-
-                    b.Navigation("NotificationDefaults")
-                        .IsRequired();
-
-                    b.Navigation("Policies")
                         .IsRequired();
                 });
 
@@ -765,72 +580,7 @@ namespace Mdms.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Mdms.Models.ZoneComparison", b =>
-                {
-                    b.HasOne("Mdms.Models.Zone", null)
-                        .WithMany()
-                        .HasForeignKey("ZoneId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.OwnsMany("Mdms.Models.SeriesPoint", "Points", b1 =>
-                        {
-                            b1.Property<string>("ZoneComparisonId");
-
-                            b1.Property<int>("__synthesizedOrdinal")
-                                .ValueGeneratedOnAdd();
-
-                            b1.Property<string>("Label")
-                                .IsRequired();
-
-                            b1.Property<double>("Value");
-
-                            b1.HasKey("ZoneComparisonId", "__synthesizedOrdinal");
-
-                            b1.ToTable("ZoneComparison");
-
-                            b1.ToJson("Points");
-
-                            b1.WithOwner()
-                                .HasForeignKey("ZoneComparisonId");
-                        });
-
-                    b.Navigation("Points");
-                });
-
             modelBuilder.Entity("Mdms.Models.ZoneSettings", b =>
-                {
-                    b.HasOne("Mdms.Models.Zone", null)
-                        .WithMany()
-                        .HasForeignKey("ZoneId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.OwnsOne("Mdms.Models.NotificationChannels", "Channels", b1 =>
-                        {
-                            b1.Property<string>("ZoneSettingsId");
-
-                            b1.Property<bool>("Email");
-
-                            b1.Property<bool>("Push");
-
-                            b1.Property<bool>("Sms");
-
-                            b1.HasKey("ZoneSettingsId");
-
-                            b1.ToTable("ZoneSettings");
-
-                            b1.ToJson("Channels");
-
-                            b1.WithOwner()
-                                .HasForeignKey("ZoneSettingsId");
-                        });
-
-                    b.Navigation("Channels")
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Mdms.Models.ZoneSummary", b =>
                 {
                     b.HasOne("Mdms.Models.Zone", null)
                         .WithMany()

@@ -3024,11 +3024,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "c:\\Users\\TusharJain\\Desktop\\MDMS\\backend\\Mdms\\Mdms.csproj",
+      "projectUniqueName": "C:\\Users\\TusharJain\\Desktop\\MDMS\\backend\\Mdms\\Mdms.csproj",
       "projectName": "Mdms",
-      "projectPath": "c:\\Users\\TusharJain\\Desktop\\MDMS\\backend\\Mdms\\Mdms.csproj",
+      "projectPath": "C:\\Users\\TusharJain\\Desktop\\MDMS\\backend\\Mdms\\Mdms.csproj",
       "packagesPath": "C:\\Users\\TusharJain\\.nuget\\packages\\",
-      "outputPath": "c:\\Users\\TusharJain\\Desktop\\MDMS\\backend\\Mdms\\obj\\",
+      "outputPath": "C:\\Users\\TusharJain\\Desktop\\MDMS\\backend\\Mdms\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "C:\\Users\\TusharJain\\AppData\\Roaming\\NuGet\\NuGet.Config"

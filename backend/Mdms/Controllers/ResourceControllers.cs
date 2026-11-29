@@ -7,9 +7,6 @@ namespace Mdms.Controllers;
 [Route("zones")]
 public class ZonesController(AppDbContext db) : ResourceController<Zone>(db) { }
 
-[Route("zoneSummaries")]
-public class ZoneSummariesController(AppDbContext db) : ResourceController<ZoneSummary>(db) { }
-
 [Route("users")]
 public class UsersController(AppDbContext db) : ResourceController<AppUser>(db) { }
 
@@ -22,17 +19,14 @@ public class BillsController(AppDbContext db) : ResourceController<Bill>(db) { }
 [Route("billDays")]
 public class BillDaysController(AppDbContext db) : ResourceController<BillDay>(db) { }
 
+[Route("chartSeries")]
+public class ChartSeriesController(AppDbContext db) : ResourceController<ChartSeries>(db) { }
+
 [Route("readings")]
 public class ReadingsController(AppDbContext db) : ResourceController<MeterReading>(db) { }
 
 [Route("hourlyReadings")]
 public class HourlyReadingsController(AppDbContext db) : ResourceController<HourlyReading>(db) { }
-
-[Route("consumptionSeries")]
-public class ConsumptionSeriesController(AppDbContext db) : ResourceController<ConsumptionSeries>(db) { }
-
-[Route("zoneComparison")]
-public class ZoneComparisonController(AppDbContext db) : ResourceController<ZoneComparison>(db) { }
 
 [Route("alerts")]
 public class AlertsController(AppDbContext db) : ResourceController<Alert>(db) { }
@@ -45,3 +39,6 @@ public class AuditLogsController(AppDbContext db) : ResourceController<AuditLog>
 
 [Route("zoneSettings")]
 public class ZoneSettingsController(AppDbContext db) : ResourceController<ZoneSettings>(db) { }
+
+[Route("enterpriseSettings")]
+public class EnterpriseSettingsController(AppDbContext db) : ResourceController<EnterpriseSettings>(db) { }

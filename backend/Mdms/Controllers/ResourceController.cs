@@ -1,20 +1,23 @@
+using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 using Mdms.Common;
 using Mdms.Data;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace Mdms.Controllers;
 
 [ApiController]
 public abstract class ResourceController<T>(AppDbContext db) : ControllerBase where T : class
 {
-    // GET /meters?_page=1&_limit=10&_sort=id&_order=desc&q=pune&status=active
+    // GET /meters?_page=1&_per_page=8&_sort=-id&ownerName:contains=ana&status=Active
     [HttpGet]
-    public async Task<ActionResult<List<T>>> List()
+    public async Task<IActionResult> List()
     {
         try
         {
-            return await db.Set<T>().AsNoTracking().ToPagedListAsync(Request, Response);
+            var result = await db.Set<T>().AsNoTracking().ToPagedResultAsync(Request.Query);
+            Response.Headers["X-Total-Count"] = result.Total.ToString(CultureInfo.InvariantCulture);
+            return result.Envelope is not null ? Ok(result.Envelope) : Ok(result.Rows);
         }
         catch (InvalidQueryException ex)
         {
@@ -22,7 +25,7 @@ public abstract class ResourceController<T>(AppDbContext db) : ControllerBase wh
         }
     }
 
-    // GET /meters/MTR-1001
+    // GET /meters/MW-0001-1
     [HttpGet("{id}")]
     public async Task<ActionResult<T>> GetById(string id)
     {
