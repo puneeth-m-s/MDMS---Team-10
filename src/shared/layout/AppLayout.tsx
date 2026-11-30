@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import type { UserRole } from '../types'
 import { ServiceFeatureContext } from '../services/ServiceFeatureContext'
+// import { useAuth } from '../../features/auth/services/AuthContext'
 
 const roleNames: Record<UserRole, string> = { 'end-user': 'End-user', 'zone-admin': 'Zone admin', enterprise: 'Enterprise' }
 const menus: Record<UserRole, Array<{ label: string; path: string; icon: string }>> = {

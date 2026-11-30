@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-
+using System.Text.Json.Serialization;
 namespace Mdms.Models;
 
 // One class per table, matching the collections in the team's db.json.
@@ -25,10 +25,15 @@ public class AppUser
     public string Email { get; set; } = "";
     public string Phone { get; set; } = "";
     public string Role { get; set; } = "";        // end-user | zone-admin | enterprise
-    public string? ZoneId { get; set; }           // null for the enterprise admin
+    public string? ZoneId { get; set; }
     public string Status { get; set; } = "";
     public DateOnly JoinedAt { get; set; }
-    public int? MeterCount { get; set; }          // only filled for end-users
+    public int? MeterCount { get; set; }
+
+    // Never sent to the browser.
+    [JsonIgnore] public string PasswordHash { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? DeactivatedAt { get; set; }  // empty while active
 }
 
 public class Meter

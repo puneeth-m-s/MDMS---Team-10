@@ -4,7 +4,8 @@ import App from '../App'
 import { AppLayout } from '../shared/layout/AppLayout'
 import { Loader } from '../shared/components/ui'
 import type { UserRole } from '../shared/types'
-
+import { AuthProvider } from '../features/auth/services/AuthProvider'
+// ...
 const LoginPage = lazy(() => import('../features/auth/pages/AuthPages').then((module) => ({ default: module.LoginPage })))
 const ForgotPasswordPage = lazy(() => import('../features/auth/pages/AuthPages').then((module) => ({ default: module.ForgotPasswordPage })))
 const ResetPasswordPage = lazy(() => import('../features/auth/pages/AuthPages').then((module) => ({ default: module.ResetPasswordPage })))
@@ -49,7 +50,7 @@ function CurrentRoleLayout() {
 export const router = createBrowserRouter([
   {
     path: '/',
-    element: <App />,
+    element: <AuthProvider><App /></AuthProvider>,
     errorElement: lazyElement(ErrorPage),
     children: [
       { index: true, element: <Navigate to="/login" replace /> },

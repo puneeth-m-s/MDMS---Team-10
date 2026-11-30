@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
 
 namespace Mdms.Common;
 
@@ -60,10 +61,12 @@ public static class PagedQuery
         where T : class
     {
         // Only plain columns can be filtered or sorted.
-        var props = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(p => IsSimple(p.PropertyType))
-            .ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
-
+        // var props = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+        //     .Where(p => IsSimple(p.PropertyType))
+        //     .ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
+var props = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+    .Where(p => IsSimple(p.PropertyType) && !Attribute.IsDefined(p, typeof(JsonIgnoreAttribute)))
+    .ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
         // 1. Filters
         foreach (var (key, rawValues) in query)
         {

@@ -1,22 +1,47 @@
+using System.Text;
 using Mdms.Data;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.AddDbContext<AppDbContext>(o =>
+    o.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+builder.Services.AddCors(o => o.AddPolicy("Frontend", p => p
+    .WithOrigins("http://localhost:5173", "http://127.0.0.1:5173")
+    .AllowAnyHeader()
+    .AllowAnyMethod()
+    .WithExposedHeaders("X-Total-Count")));
 
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("Frontend", policy => policy
-        .WithOrigins("http://localhost:5173", "http://127.0.0.1:5173")
-        .AllowAnyHeader()
-        .AllowAnyMethod()
-        .WithExposedHeaders("X-Total-Count"));
-});
+// ---- Login tokens (JWT) ----
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
+    throw new InvalidOperationException("Set Jwt:Key (at least 32 characters) in appsettings.Development.json.");
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.MapInboundClaims = false; // keep claim names exactly as we wrote them: sub, role, zoneId
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidateAudience = true,
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero,
+            RoleClaimType = "role",
+            NameClaimType = "name",
+        };
+    });
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
@@ -24,21 +49,33 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 
-    // Development only: create/upgrade the tables, then fill them from db.json if empty.
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
-    var dbJson = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", "..", "db.json"));
-    await DbSeeder.SeedAsync(db, dbJson, app.Logger);
+
+    var jsonPath = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", "..", "db.json"));
+    await DbSeeder.SeedAsync(db, jsonPath, app.Logger);
+
+    // Dev only: users without a password get "Mdms@123" (hashed) and a createdAt date.
+    var needPassword = await db.Users.Where(u => u.PasswordHash == "").ToListAsync();
+    if (needPassword.Count > 0)
+    {
+        var hash = BCrypt.Net.BCrypt.HashPassword("Mdms@123"); // one hash reused: fine for dev data
+        foreach (var u in needPassword)
+        {
+            u.PasswordHash = hash;
+            u.CreatedAt = DateTime.SpecifyKind(u.JoinedAt.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+        }
+        await db.SaveChangesAsync();
+        app.Logger.LogInformation("Set the dev password for {Count} users.", needPassword.Count);
+    }
 }
 
 app.UseCors("Frontend");
-app.MapControllers();
+app.UseAuthentication();   // must come before UseAuthorization
+app.UseAuthorization();
 
-// Quick check: open http://localhost:5000/health in the browser.
-app.MapGet("/health", async (AppDbContext db) =>
-    await db.Database.CanConnectAsync()
-        ? Results.Ok(new { status = "ok", database = "connected" })
-        : Results.Problem("Cannot connect to the database."));
+app.MapControllers();
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
 app.Run();

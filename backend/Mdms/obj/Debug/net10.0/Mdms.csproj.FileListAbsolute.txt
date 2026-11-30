@@ -178,3 +178,12 @@ C:\Users\TusharJain\Desktop\MDMS\backend\Mdms\obj\Debug\net10.0\refint\Mdms.dll
 C:\Users\TusharJain\Desktop\MDMS\backend\Mdms\obj\Debug\net10.0\Mdms.pdb
 C:\Users\TusharJain\Desktop\MDMS\backend\Mdms\obj\Debug\net10.0\Mdms.genruntimeconfig.cache
 C:\Users\TusharJain\Desktop\MDMS\backend\Mdms\obj\Debug\net10.0\ref\Mdms.dll
+C:\Users\TusharJain\Desktop\MDMS\backend\Mdms\bin\Debug\net10.0\BCrypt.Net-Next.dll
+C:\Users\TusharJain\Desktop\MDMS\backend\Mdms\bin\Debug\net10.0\Microsoft.AspNetCore.Authentication.JwtBearer.dll
+C:\Users\TusharJain\Desktop\MDMS\backend\Mdms\bin\Debug\net10.0\Microsoft.IdentityModel.Abstractions.dll
+C:\Users\TusharJain\Desktop\MDMS\backend\Mdms\bin\Debug\net10.0\Microsoft.IdentityModel.JsonWebTokens.dll
+C:\Users\TusharJain\Desktop\MDMS\backend\Mdms\bin\Debug\net10.0\Microsoft.IdentityModel.Logging.dll
+C:\Users\TusharJain\Desktop\MDMS\backend\Mdms\bin\Debug\net10.0\Microsoft.IdentityModel.Protocols.dll
+C:\Users\TusharJain\Desktop\MDMS\backend\Mdms\bin\Debug\net10.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+C:\Users\TusharJain\Desktop\MDMS\backend\Mdms\bin\Debug\net10.0\Microsoft.IdentityModel.Tokens.dll
+C:\Users\TusharJain\Desktop\MDMS\backend\Mdms\bin\Debug\net10.0\System.IdentityModel.Tokens.Jwt.dll
