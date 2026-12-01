@@ -68,7 +68,6 @@ export interface ConsumptionPoint {
   period: string
   zoneName?: string
   value: number
-  previous: number
 }
 
 export interface AlertRecord {
