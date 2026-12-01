@@ -1,4 +1,7 @@
-import { useState, type FormEvent } from 'react'
+// import { useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
+import { useAuth } from '../../auth/services/AuthContext'
+import { ApiError, createMeter, setMeterActive, updateMeter } from '../../../services/meterApi'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { DataTable, type TableColumn } from '../../../shared/components/DataTable'
 import { useApiList, useApiRecord, useCount } from '../../../shared/components/useApi'
@@ -17,30 +20,127 @@ export function DashboardPage() {
   return <><PageHeader title="Zone overview" subtitle="A live snapshot of your service area." action={<><button className="button button-secondary" onClick={() => navigate('/zone/reports')}>Generate report</button><button className="button button-primary" onClick={() => navigate('/zone/meters?add=true')}>＋ Add meter</button></>} /><div className="stat-grid three-cards"><StatCard label="Active meters" value={meters.toLocaleString()} hint="Across your zone" tone="green" /><StatCard label="Average usage" value={`${average.toLocaleString()} kWh`} hint="This period’s zone usage" /><StatCard label="Pending alerts" value={alerts.toLocaleString()} hint="Needs review" tone="amber" /></div><div className="dashboard-grid"><ChartCard title="Zone consumption" data={series} range={range} onRangeChange={setRange} ranges={['Week', 'Month']} valueLabel="kWh" kind="bar" /><section className="surface-card quick-card"><h2>Zone actions</h2><p>Common tasks for your area.</p><div className="quick-actions"><Link className="quick-action" to="/zone/meters"><span><i>⌁</i>Manage meters</span><b>→</b></Link><Link className="quick-action" to="/zone/users"><span><i>♙</i>View customers</span><b>→</b></Link><Link className="quick-action" to="/zone/reports"><span><i>▥</i>Generate report</span><b>→</b></Link></div></section></div></>
 }
 
+// export function MetersPage() {
+//   const [showForm, setShowForm] = useState(new URLSearchParams(window.location.search).get('add') === 'true')
+//   const [editingMeter, setEditingMeter] = useState<Meter | null>(null)
+//   const [pendingStatus, setPendingStatus] = useState('')
+//   const navigate = useNavigate()
+//   const columns: TableColumn<Meter>[] = [
+//     { key: 'id', title: 'Meter ID', sortable: true, render: (row) => <Link className="text-button" to={`/zone/meters/${encodeURIComponent(row.id)}`}>{row.id}</Link> },
+//     { key: 'ownerName', title: 'Owner', sortable: true }, { key: 'status', title: 'Status', render: (row) => <StatusBadge status={row.status} /> },
+//     { key: 'lastReading', title: 'Last reading', sortable: true, render: (row) => `${row.lastReading.toLocaleString('en-IN')} kWh` },
+//     { key: 'lastReadingAt', title: 'Last updated', render: (row) => new Date(row.lastReadingAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) },
+//   ]
+//   return <><PageHeader title="Meter management" subtitle="Meters assigned to the Mangalore service zone." action={<button className="button button-primary" onClick={() => { setEditingMeter(null); setShowForm(true) }}>＋ Add meter</button>} /><DataTable<Meter> resource="meters" columns={columns} baseQuery={{ zoneId: ZONE_ID }} searchField="id" searchLabel="Search meter ID" filterField="status" filterOptions={['Active', 'Deactivated']} sortField="id" rowAction={(meter) => <RowActionMenu actions={[{ label: 'View details', onClick: () => navigate(`/zone/meters/${encodeURIComponent(meter.id)}`) }, { label: 'Edit meter', onClick: () => { setEditingMeter(meter); setShowForm(true) } }, { label: meter.status === 'Active' ? 'Deactivate meter' : 'Activate meter', onClick: () => setPendingStatus(`${meter.status === 'Active' ? 'Deactivate' : 'Activate'} ${meter.id}`) }]} />} />{showForm && <AddMeterModal meter={editingMeter ?? undefined} onClose={() => { setShowForm(false); setEditingMeter(null); navigate('/zone/meters', { replace: true }) }} />}{pendingStatus && <ConfirmDialog title="Confirm status action" message={`${pendingStatus}? Phase 1 is read-only, so this will not change the meter record.`} onCancel={() => setPendingStatus('')} onConfirm={() => setPendingStatus('')} />}</>
+// }
+
+// function AddMeterModal({ meter, onClose }: { meter?: Meter; onClose: () => void }) {
+//   const { data: users } = useApiList<UserRecord>('users', { zoneId: ZONE_ID, role: 'end-user', _sort: 'name' })
+//   const [meterId, setMeterId] = useState(meter?.id ?? '')
+//   const [ownerId, setOwnerId] = useState(meter?.ownerId ?? '')
+//   const [address, setAddress] = useState(meter?.address ?? '')
+//   const [tariff, setTariff] = useState(meter?.tariffCategory ?? 'Domestic')
+//   const [errors, setErrors] = useState<{ id?: string; owner?: string; address?: string }>({})
+//   const [toast, setToast] = useState(false)
+//   const submit = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); const next = { id: meterId.trim() ? '' : 'Meter ID is required.', owner: ownerId ? '' : 'Select a customer.', address: address.trim() ? '' : 'Service address is required.' }; setErrors(next); if (Object.values(next).some(Boolean)) return; setToast(true) }
+//   return <Modal title={meter ? 'Edit meter' : 'Add meter'} onClose={onClose}><p className="page-subtitle">Assign a meter to a customer in this zone.</p><form className="form-grid" onSubmit={submit} noValidate><TextInput label="Meter ID" value={meterId} onChange={setMeterId} placeholder="MW-0000-1" error={errors.id} /><SelectInput label="Customer" value={ownerId} onChange={setOwnerId} options={[{ label: 'Select customer', value: '' }, ...users.map((user) => ({ label: user.name, value: user.id }))]} error={errors.owner} /><TextInput label="Service address" value={address} onChange={setAddress} placeholder="Street and locality" error={errors.address} /><SelectInput label="Tariff category" value={tariff} onChange={setTariff} options={[{ label: 'Domestic', value: 'Domestic' }, { label: 'Commercial', value: 'Commercial' }]} /><div className="form-actions"><button type="button" className="button button-secondary" onClick={onClose}>Cancel</button><button type="submit" className="button button-primary">Validate form</button></div></form>{toast && <Toast onClose={() => setToast(false)}>{meter ? 'Form validated; meter changes were not saved.' : 'Form validated; no meter was saved in Phase 1.'}</Toast>}</Modal>
+// }
 export function MetersPage() {
+  const { user } = useAuth()
+  const zoneId = user?.zoneId ?? ''
   const [showForm, setShowForm] = useState(new URLSearchParams(window.location.search).get('add') === 'true')
   const [editingMeter, setEditingMeter] = useState<Meter | null>(null)
-  const [pendingStatus, setPendingStatus] = useState('')
+  const [pending, setPending] = useState<{ meter: Meter; activate: boolean } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [toast, setToast] = useState<{ message: string; tone: 'success' | 'error' } | null>(null)
   const navigate = useNavigate()
+  const closeToast = useCallback(() => setToast(null), [])
+
+  const closeForm = () => { setShowForm(false); setEditingMeter(null); navigate('/zone/meters', { replace: true }) }
+  const handleSaved = (message: string) => { closeForm(); setRefreshKey((key) => key + 1); setToast({ message, tone: 'success' }) }
+
+  const confirmStatus = async () => {
+    if (!pending) return
+    setBusy(true)
+    try {
+      await setMeterActive(pending.meter.id, pending.activate)
+      setToast({ message: `Meter ${pending.meter.id} ${pending.activate ? 'activated' : 'deactivated'}.`, tone: 'success' })
+      setRefreshKey((key) => key + 1)
+    } catch (error) {
+      setToast({ message: error instanceof ApiError ? error.message : 'Something went wrong. Please try again.', tone: 'error' })
+    } finally {
+      setBusy(false)
+      setPending(null)
+    }
+  }
+
   const columns: TableColumn<Meter>[] = [
     { key: 'id', title: 'Meter ID', sortable: true, render: (row) => <Link className="text-button" to={`/zone/meters/${encodeURIComponent(row.id)}`}>{row.id}</Link> },
     { key: 'ownerName', title: 'Owner', sortable: true }, { key: 'status', title: 'Status', render: (row) => <StatusBadge status={row.status} /> },
     { key: 'lastReading', title: 'Last reading', sortable: true, render: (row) => `${row.lastReading.toLocaleString('en-IN')} kWh` },
     { key: 'lastReadingAt', title: 'Last updated', render: (row) => new Date(row.lastReadingAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) },
   ]
-  return <><PageHeader title="Meter management" subtitle="Meters assigned to the Mangalore service zone." action={<button className="button button-primary" onClick={() => { setEditingMeter(null); setShowForm(true) }}>＋ Add meter</button>} /><DataTable<Meter> resource="meters" columns={columns} baseQuery={{ zoneId: ZONE_ID }} searchField="id" searchLabel="Search meter ID" filterField="status" filterOptions={['Active', 'Deactivated']} sortField="id" rowAction={(meter) => <RowActionMenu actions={[{ label: 'View details', onClick: () => navigate(`/zone/meters/${encodeURIComponent(meter.id)}`) }, { label: 'Edit meter', onClick: () => { setEditingMeter(meter); setShowForm(true) } }, { label: meter.status === 'Active' ? 'Deactivate meter' : 'Activate meter', onClick: () => setPendingStatus(`${meter.status === 'Active' ? 'Deactivate' : 'Activate'} ${meter.id}`) }]} />} />{showForm && <AddMeterModal meter={editingMeter ?? undefined} onClose={() => { setShowForm(false); setEditingMeter(null); navigate('/zone/meters', { replace: true }) }} />}{pendingStatus && <ConfirmDialog title="Confirm status action" message={`${pendingStatus}? Phase 1 is read-only, so this will not change the meter record.`} onCancel={() => setPendingStatus('')} onConfirm={() => setPendingStatus('')} />}</>
+  return <><PageHeader title="Meter management" subtitle="Meters assigned to your service zone." action={<button className="button button-primary" onClick={() => { setEditingMeter(null); setShowForm(true) }}>＋ Add meter</button>} />
+    <DataTable<Meter> resource="meters" columns={columns} baseQuery={{ zoneId }} refreshKey={refreshKey} searchField="id" searchLabel="Search meter ID" filterField="status" filterOptions={['Active', 'Deactivated']} sortField="id" rowAction={(meter) => <RowActionMenu actions={[{ label: 'View details', onClick: () => navigate(`/zone/meters/${encodeURIComponent(meter.id)}`) }, { label: 'Edit meter', onClick: () => { setEditingMeter(meter); setShowForm(true) } }, { label: meter.status === 'Active' ? 'Deactivate meter' : 'Activate meter', onClick: () => setPending({ meter, activate: meter.status !== 'Active' }) }]} />} />
+    {showForm && <MeterFormModal meter={editingMeter ?? undefined} zoneId={zoneId} onClose={closeForm} onSaved={handleSaved} />}
+    {pending && <ConfirmDialog title={pending.activate ? 'Activate meter' : 'Deactivate meter'} message={pending.activate ? `Activate meter ${pending.meter.id}?` : `Deactivate meter ${pending.meter.id}? It will no longer be counted as an active meter.`} confirmLabel={pending.activate ? 'Activate' : 'Deactivate'} busy={busy} onCancel={() => setPending(null)} onConfirm={confirmStatus} />}
+    {toast && <Toast tone={toast.tone} onClose={closeToast}>{toast.message}</Toast>}</>
 }
 
-function AddMeterModal({ meter, onClose }: { meter?: Meter; onClose: () => void }) {
-  const { data: users } = useApiList<UserRecord>('users', { zoneId: ZONE_ID, role: 'end-user', _sort: 'name' })
-  const [meterId, setMeterId] = useState(meter?.id ?? '')
+function MeterFormModal({ meter, zoneId, onClose, onSaved }: { meter?: Meter; zoneId: string; onClose: () => void; onSaved: (message: string) => void }) {
+  const { data: users } = useApiList<UserRecord>('users', { zoneId, role: 'end-user', status: 'Active', _sort: 'name' })
   const [ownerId, setOwnerId] = useState(meter?.ownerId ?? '')
   const [address, setAddress] = useState(meter?.address ?? '')
   const [tariff, setTariff] = useState(meter?.tariffCategory ?? 'Domestic')
-  const [errors, setErrors] = useState<{ id?: string; owner?: string; address?: string }>({})
-  const [toast, setToast] = useState(false)
-  const submit = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); const next = { id: meterId.trim() ? '' : 'Meter ID is required.', owner: ownerId ? '' : 'Select a customer.', address: address.trim() ? '' : 'Service address is required.' }; setErrors(next); if (Object.values(next).some(Boolean)) return; setToast(true) }
-  return <Modal title={meter ? 'Edit meter' : 'Add meter'} onClose={onClose}><p className="page-subtitle">Assign a meter to a customer in this zone.</p><form className="form-grid" onSubmit={submit} noValidate><TextInput label="Meter ID" value={meterId} onChange={setMeterId} placeholder="MW-0000-1" error={errors.id} /><SelectInput label="Customer" value={ownerId} onChange={setOwnerId} options={[{ label: 'Select customer', value: '' }, ...users.map((user) => ({ label: user.name, value: user.id }))]} error={errors.owner} /><TextInput label="Service address" value={address} onChange={setAddress} placeholder="Street and locality" error={errors.address} /><SelectInput label="Tariff category" value={tariff} onChange={setTariff} options={[{ label: 'Domestic', value: 'Domestic' }, { label: 'Commercial', value: 'Commercial' }]} /><div className="form-actions"><button type="button" className="button button-secondary" onClick={onClose}>Cancel</button><button type="submit" className="button button-primary">Validate form</button></div></form>{toast && <Toast onClose={() => setToast(false)}>{meter ? 'Form validated; meter changes were not saved.' : 'Form validated; no meter was saved in Phase 1.'}</Toast>}</Modal>
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [formError, setFormError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const next: Record<string, string> = {}
+    if (!ownerId) next.ownerId = 'Select a customer.'
+    if (address.trim().length < 5) next.address = 'Enter the service address (at least 5 characters).'
+    setErrors(next)
+    setFormError('')
+    if (Object.keys(next).length > 0) return
+
+    setSaving(true)
+    try {
+      const input = { ownerId, tariffCategory: tariff, address: address.trim() }
+      if (meter) {
+        await updateMeter(meter.id, input)
+        onSaved(`Meter ${meter.id} updated.`)
+      } else {
+        const created = await createMeter(input)
+        onSaved(`Meter ${created.id} added.`)
+      }
+    } catch (error) {
+      if (error instanceof ApiError) {
+        setErrors(error.fieldErrors)
+        const hasFields = Object.keys(error.fieldErrors).some((key) => key !== 'zone')
+        setFormError(error.fieldErrors.zone ?? (hasFields ? '' : error.message))
+      } else {
+        setFormError('Something went wrong. Please try again.')
+      }
+      setSaving(false)
+    }
+  }
+
+  return <Modal title={meter ? 'Edit meter' : 'Add meter'} onClose={onClose}>
+    <p className="page-subtitle">{meter ? `Meter ${meter.id}` : 'Assign a new meter to a customer in your zone. The meter ID is created automatically.'}</p>
+    <form className="form-grid" onSubmit={submit} noValidate>
+      <SelectInput label="Customer" value={ownerId} onChange={setOwnerId} options={[{ label: 'Select customer', value: '' }, ...users.map((user) => ({ label: user.name, value: user.id }))]} error={errors.ownerId} />
+      <TextInput label="Service address" value={address} onChange={setAddress} placeholder="Street and locality" error={errors.address} />
+      <SelectInput label="Tariff category" value={tariff} onChange={setTariff} options={[{ label: 'Domestic', value: 'Domestic' }, { label: 'Commercial', value: 'Commercial' }]} error={errors.tariffCategory} />
+      {formError && <p className="field-error form-span" role="alert">{formError}</p>}
+      <div className="form-actions">
+        <button type="button" className="button button-secondary" disabled={saving} onClick={onClose}>Cancel</button>
+        <button type="submit" className="button button-primary" disabled={saving}>{saving ? 'Saving…' : meter ? 'Save changes' : 'Add meter'}</button>
+      </div>
+    </form>
+  </Modal>
 }
 
 export function MeterDetailPage() {

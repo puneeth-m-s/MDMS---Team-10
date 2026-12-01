@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Mdms")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8e44a39fb87f910d4f7d4b5488b2d3a3182ae983")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+52fa861d812fe209f7b1a51c4d773b82c51efd3c")]
 [assembly: System.Reflection.AssemblyProductAttribute("Mdms")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Mdms")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -16,6 +16,8 @@ public class Zone
     public string Status { get; set; } = "";
     public string AdminName { get; set; } = "";
     public int MeterCount { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
 }
 
 public class AppUser

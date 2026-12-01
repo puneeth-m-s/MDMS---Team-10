@@ -25,9 +25,10 @@ interface DataTableProps<T> {
   baseQuery?: Query
   selectable?: boolean
   onSelectionChange?: (ids: string[]) => void
+  refreshKey?: number
 }
 
-export function DataTable<T extends { id: string }>({ resource, columns, searchField, searchLabel = 'Search', filterField, filterOptions, filterLabels = {}, sortField, rowAction, baseQuery = {}, selectable = false, onSelectionChange }: DataTableProps<T>) {
+export function DataTable<T extends { id: string }>({ resource, columns, searchField, searchLabel = 'Search', filterField, filterOptions, filterLabels = {}, sortField, rowAction, baseQuery = {}, selectable = false, onSelectionChange, refreshKey = 0 }: DataTableProps<T>) {
   const feature = useContext(ServiceFeatureContext)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
@@ -48,10 +49,10 @@ export function DataTable<T extends { id: string }>({ resource, columns, searchF
       if (sort) query._sort = sort
       if (search.trim() && searchField) query[`${searchField}:contains`] = search.trim()
       if (filter && filterField) query[filterField] = filter
-      getResourcePage<T>(resource, query, feature).then((data) => { if (active) setResult(data) }).catch(() => { if (active) setError('Could not load this data. Check that JSON Server is running.') }).finally(() => { if (active) setLoading(false) })
+      getResourcePage<T>(resource, query, feature).then((data) => { if (active) setResult(data) }).catch(() => { if (active) setError('Could not load this data. Check that the API is running.') }).finally(() => { if (active) setLoading(false) })
     }, 180)
     return () => { active = false; window.clearTimeout(timer) }
-  }, [resource, page, search, filter, sort, searchField, filterField, baseQueryKey, feature])
+  }, [resource, page, search, filter, sort, searchField, filterField, baseQueryKey, feature, refreshKey])
 
   const changeSort = (field: string) => { setSort((current) => current === field ? `-${field}` : field); setPage(1) }
   const rows = result?.data ?? []

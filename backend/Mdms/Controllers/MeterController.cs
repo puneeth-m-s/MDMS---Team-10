@@ -103,6 +103,9 @@ public class MetersController(AppDbContext db, AuditService audit) : ResourceCon
         meter.Status = activate ? "Active" : "Deactivated";
         audit.Record(User, activate ? "Meter activated" : "Meter deactivated", meter.Id);
         await SaveWithCountsAsync(meter.ZoneId, meter.OwnerId);
+            var zone = await Db.Zones.FindAsync(meter.ZoneId);
+            if (zone is null || !IsActive(zone.Status))
+                return BadRequest(new { code = "ZONE_INACTIVE", message = "This meter's zone is deactivated." });
         return Ok(meter);
     }
 

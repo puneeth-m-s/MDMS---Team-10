@@ -60,8 +60,11 @@ export function Modal({ title, children, onClose }: { title: string; children: R
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div className="modal-head"><h2 id="modal-title">{title}</h2><button type="button" className="icon-button" aria-label="Close dialog" onClick={onClose}>×</button></div>{children}</section></div>
 }
 
-export function ConfirmDialog({ title, message, onCancel, onConfirm }: { title: string; message: string; onCancel: () => void; onConfirm: () => void }) {
-  return <Modal title={title} onClose={onCancel}><p>{message}</p><div className="modal-actions"><button type="button" className="button button-secondary" onClick={onCancel}>Cancel</button><button type="button" className="button button-primary" onClick={onConfirm}>Confirm</button></div></Modal>
+// export function ConfirmDialog({ title, message, onCancel, onConfirm }: { title: string; message: string; onCancel: () => void; onConfirm: () => void }) {
+//   return <Modal title={title} onClose={onCancel}><p>{message}</p><div className="modal-actions"><button type="button" className="button button-secondary" onClick={onCancel}>Cancel</button><button type="button" className="button button-primary" onClick={onConfirm}>Confirm</button></div></Modal>
+// }
+export function ConfirmDialog({ title, message, onCancel, onConfirm, busy = false, confirmLabel = 'Confirm' }: { title: string; message: string; onCancel: () => void; onConfirm: () => void; busy?: boolean; confirmLabel?: string }) {
+  return <Modal title={title} onClose={busy ? () => {} : onCancel}><p>{message}</p><div className="modal-actions"><button type="button" className="button button-secondary" disabled={busy} onClick={onCancel}>Cancel</button><button type="button" className="button button-primary" disabled={busy} onClick={onConfirm}>{busy ? 'Working…' : confirmLabel}</button></div></Modal>
 }
 
 export function RowActionMenu({ actions }: { actions: Array<{ label: string; onClick: () => void; disabled?: boolean }> }) {
@@ -72,9 +75,13 @@ export function Tabs({ items, active, onChange }: { items: string[]; active: str
   return <div className="tabs" role="tablist">{items.map((item) => <button type="button" role="tab" aria-selected={item === active} className={item === active ? 'active' : ''} key={item} onClick={() => onChange(item)}>{item}</button>)}</div>
 }
 
-export function Toast({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+// export function Toast({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+//   useEffect(() => { const timer = window.setTimeout(onClose, 4200); return () => window.clearTimeout(timer) }, [onClose])
+//   return <div className="toast" role="status"><span className="toast-check">✓</span>{children}<button className="icon-button" aria-label="Dismiss message" onClick={onClose}>×</button></div>
+// }
+export function Toast({ children, onClose, tone = 'success' }: { children: ReactNode; onClose: () => void; tone?: 'success' | 'error' }) {
   useEffect(() => { const timer = window.setTimeout(onClose, 4200); return () => window.clearTimeout(timer) }, [onClose])
-  return <div className="toast" role="status"><span className="toast-check">✓</span>{children}<button className="icon-button" aria-label="Dismiss message" onClick={onClose}>×</button></div>
+  return <div className={`toast ${tone === 'error' ? 'toast-error' : ''}`} role={tone === 'error' ? 'alert' : 'status'} style={tone === 'error' ? { borderLeft: '4px solid #c0392b' } : undefined}><span className="toast-check">{tone === 'error' ? '!' : '✓'}</span>{children}<button className="icon-button" aria-label="Dismiss message" onClick={onClose}>×</button></div>
 }
 
 export function ChartCard({ title, data, range, onRangeChange, kind = 'line', valueLabel = 'Consumption', showPrevious = false, grouped = false, ranges = ['Day', 'Week', 'Month', 'Year'] }: { title: string; data: ConsumptionPoint[]; range?: string; onRangeChange?: (range: string) => void; kind?: 'line' | 'bar' | 'donut'; valueLabel?: string; showPrevious?: boolean; grouped?: boolean; ranges?: string[] }) {

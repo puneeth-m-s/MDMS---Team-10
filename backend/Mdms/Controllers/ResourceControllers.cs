@@ -6,28 +6,28 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Mdms.Controllers;
 
-[Route("zones")]
-public class ZonesController(AppDbContext db) : ResourceController<Zone>(db)
-{
-    protected override IQueryable<Zone> Scope(IQueryable<Zone> q, CurrentUser me) => me.Role switch
-    {
-        Roles.Enterprise => q,
-        Roles.ZoneAdmin or Roles.EndUser => q.Where(z => z.Id == me.ZoneKey),
-        _ => q.Where(_ => false),
-    };
-}
+// [Route("zones")]
+// public class ZonesController(AppDbContext db) : ResourceController<Zone>(db)
+// {
+//     protected override IQueryable<Zone> Scope(IQueryable<Zone> q, CurrentUser me) => me.Role switch
+//     {
+//         Roles.Enterprise => q,
+//         Roles.ZoneAdmin or Roles.EndUser => q.Where(z => z.Id == me.ZoneKey),
+//         _ => q.Where(_ => false),
+//     };
+// }
 
-[Route("users")]
-public class UsersController(AppDbContext db) : ResourceController<AppUser>(db)
-{
-    protected override IQueryable<AppUser> Scope(IQueryable<AppUser> q, CurrentUser me) => me.Role switch
-    {
-        Roles.Enterprise => q,
-        Roles.ZoneAdmin => q.Where(u => u.ZoneId == me.ZoneKey),
-        Roles.EndUser => q.Where(u => u.Id == me.Id),
-        _ => q.Where(_ => false),
-    };
-}
+// [Route("users")]
+// public class UsersController(AppDbContext db) : ResourceController<AppUser>(db)
+// {
+//     protected override IQueryable<AppUser> Scope(IQueryable<AppUser> q, CurrentUser me) => me.Role switch
+//     {
+//         Roles.Enterprise => q,
+//         Roles.ZoneAdmin => q.Where(u => u.ZoneId == me.ZoneKey),
+//         Roles.EndUser => q.Where(u => u.Id == me.Id),
+//         _ => q.Where(_ => false),
+//     };
+// }
 
 // [Route("meters")]
 // public class MetersController(AppDbContext db) : ResourceController<Meter>(db)

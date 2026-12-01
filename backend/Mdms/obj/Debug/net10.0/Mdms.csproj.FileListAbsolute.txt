@@ -187,3 +187,5 @@ C:\Users\TusharJain\Desktop\MDMS\backend\Mdms\bin\Debug\net10.0\Microsoft.Identi
 C:\Users\TusharJain\Desktop\MDMS\backend\Mdms\bin\Debug\net10.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
 C:\Users\TusharJain\Desktop\MDMS\backend\Mdms\bin\Debug\net10.0\Microsoft.IdentityModel.Tokens.dll
 C:\Users\TusharJain\Desktop\MDMS\backend\Mdms\bin\Debug\net10.0\System.IdentityModel.Tokens.Jwt.dll
+C:\Users\TusharJain\Desktop\MDMS\backend\Mdms\bin\Debug\net10.0\MailKit.dll
+C:\Users\TusharJain\Desktop\MDMS\backend\Mdms\bin\Debug\net10.0\MimeKit.Core.dll
