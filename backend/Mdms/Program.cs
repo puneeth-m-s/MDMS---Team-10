@@ -3,6 +3,7 @@ using Mdms.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Mdms.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +11,7 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+builder.Services.AddScoped<AuditService>();
 
 builder.Services.AddCors(o => o.AddPolicy("Frontend", p => p
     .WithOrigins("http://localhost:5173", "http://127.0.0.1:5173")

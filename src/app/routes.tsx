@@ -5,6 +5,8 @@ import { AppLayout } from '../shared/layout/AppLayout'
 import { Loader } from '../shared/components/ui'
 import type { UserRole } from '../shared/types'
 import { AuthProvider } from '../features/auth/services/AuthProvider'
+import { ProtectedRoute } from '../features/auth/components/ProtectedRoute'
+import { useAuth } from '../features/auth/services/AuthContext'
 // ...
 const LoginPage = lazy(() => import('../features/auth/pages/AuthPages').then((module) => ({ default: module.LoginPage })))
 const ForgotPasswordPage = lazy(() => import('../features/auth/pages/AuthPages').then((module) => ({ default: module.ForgotPasswordPage })))
@@ -42,11 +44,14 @@ function LazyPage({ children }: { children: ReactNode }) {
 
 type LazyPageComponent = LazyExoticComponent<ComponentType>
 const lazyElement = (Page: LazyPageComponent) => <LazyPage><Page /></LazyPage>
+// function CurrentRoleLayout() {
+//   const role = (window.localStorage.getItem('mdms-role') as UserRole | null) ?? 'end-user'
+//   return <AppLayout role={role} />
+// }
 function CurrentRoleLayout() {
-  const role = (window.localStorage.getItem('mdms-role') as UserRole | null) ?? 'end-user'
-  return <AppLayout role={role} />
+  const { user } = useAuth()
+  return <AppLayout role={user?.role ?? 'end-user'} />
 }
-
 export const router = createBrowserRouter([
   {
     path: '/',
@@ -59,36 +64,44 @@ export const router = createBrowserRouter([
       { path: 'reset-password/:token', element: lazyElement(ResetPasswordPage) },
       { path: 'maintenance', element: lazyElement(MaintenancePage) },
       { path: 'access-denied', element: lazyElement(AccessDeniedPage) },
-      { path: 'profile', element: <CurrentRoleLayout />, children: [{ index: true, element: lazyElement(ProfilePage) }] },
-      { path: 'user', element: <AppLayout role="end-user" />, children: [
-        { path: 'dashboard', element: lazyElement(EndUserDashboard) },
-        { path: 'bills', element: lazyElement(BillsPage) },
-        { path: 'bills/:billId', element: lazyElement(BillDetailPage) },
-        { path: 'meter-data', element: lazyElement(MeterDataPage) },
-        { path: 'alerts', element: lazyElement(UserAlertsPage) },
-        { path: '*', element: lazyElement(NotFoundPage) },
+      { element: <ProtectedRoute />, children: [
+        { path: 'profile', element: <CurrentRoleLayout />, children: [{ index: true, element: lazyElement(ProfilePage) }] },
       ] },
-      { path: 'zone', element: <AppLayout role="zone-admin" />, children: [
-        { path: 'dashboard', element: lazyElement(ZoneDashboard) },
-        { path: 'meters', element: lazyElement(ZoneMeters) },
-        { path: 'meters/:meterId', element: lazyElement(ZoneMeterDetail) },
-        { path: 'users', element: lazyElement(ZoneUsers) },
-        { path: 'reports', element: lazyElement(ZoneReports) },
-        { path: 'alerts', element: lazyElement(ZoneAlerts) },
-        { path: 'settings', element: lazyElement(ZoneSettings) },
-        { path: '*', element: lazyElement(NotFoundPage) },
+      { element: <ProtectedRoute role="end-user" />, children: [
+        { path: 'user', element: <AppLayout role="end-user" />, children: [
+          { path: 'dashboard', element: lazyElement(EndUserDashboard) },
+          { path: 'bills', element: lazyElement(BillsPage) },
+          { path: 'bills/:billId', element: lazyElement(BillDetailPage) },
+          { path: 'meter-data', element: lazyElement(MeterDataPage) },
+          { path: 'alerts', element: lazyElement(UserAlertsPage) },
+          { path: '*', element: lazyElement(NotFoundPage) },
+        ] },
       ] },
-      { path: 'enterprise', element: <AppLayout role="enterprise" />, children: [
-        { path: 'dashboard', element: lazyElement(EnterpriseDashboard) },
-        { path: 'zones', element: lazyElement(EnterpriseZones) },
-        { path: 'zones/:zoneId', element: lazyElement(EnterpriseZoneDetail) },
-        { path: 'meters', element: lazyElement(EnterpriseMeters) },
-        { path: 'users', element: lazyElement(EnterpriseUsers) },
-        { path: 'reports', element: lazyElement(EnterpriseReports) },
-        { path: 'alerts', element: lazyElement(EnterpriseAlerts) },
-        { path: 'audit-logs', element: lazyElement(AuditLogs) },
-        { path: 'settings', element: lazyElement(EnterpriseSettings) },
-        { path: '*', element: lazyElement(NotFoundPage) },
+      { element: <ProtectedRoute role="zone-admin" />, children: [
+        { path: 'zone', element: <AppLayout role="zone-admin" />, children: [
+          { path: 'dashboard', element: lazyElement(ZoneDashboard) },
+          { path: 'meters', element: lazyElement(ZoneMeters) },
+          { path: 'meters/:meterId', element: lazyElement(ZoneMeterDetail) },
+          { path: 'users', element: lazyElement(ZoneUsers) },
+          { path: 'reports', element: lazyElement(ZoneReports) },
+          { path: 'alerts', element: lazyElement(ZoneAlerts) },
+          { path: 'settings', element: lazyElement(ZoneSettings) },
+          { path: '*', element: lazyElement(NotFoundPage) },
+        ] },
+      ] },
+      { element: <ProtectedRoute role="enterprise" />, children: [
+        { path: 'enterprise', element: <AppLayout role="enterprise" />, children: [
+          { path: 'dashboard', element: lazyElement(EnterpriseDashboard) },
+          { path: 'zones', element: lazyElement(EnterpriseZones) },
+          { path: 'zones/:zoneId', element: lazyElement(EnterpriseZoneDetail) },
+          { path: 'meters', element: lazyElement(EnterpriseMeters) },
+          { path: 'users', element: lazyElement(EnterpriseUsers) },
+          { path: 'reports', element: lazyElement(EnterpriseReports) },
+          { path: 'alerts', element: lazyElement(EnterpriseAlerts) },
+          { path: 'audit-logs', element: lazyElement(AuditLogs) },
+          { path: 'settings', element: lazyElement(EnterpriseSettings) },
+          { path: '*', element: lazyElement(NotFoundPage) },
+        ] },
       ] },
       { path: '*', element: lazyElement(NotFoundPage) },
     ],

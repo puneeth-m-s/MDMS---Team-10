@@ -3,6 +3,7 @@ import { Link, useRouteError } from 'react-router-dom'
 import { EmptyState, PasswordInput, TextInput, Toggle, Toast, Tabs, Loader } from '../components/ui'
 import { useApiRecord } from '../components/useApi'
 import type { UserRecord, UserRole } from '../types'
+import { useAuth } from '../../features/auth/services/AuthContext'
 
 const demoUser: Record<UserRole, string> = { 'end-user': 'customer-001', 'zone-admin': 'admin-mangalore', enterprise: 'enterprise-admin' }
 
@@ -53,7 +54,17 @@ export function MaintenancePage() {
   return <UtilityFrame code="MAINTENANCE" title="A quick service pause" message="This utility page is available for maintenance notices in Phase 1." actions={<Link className="button button-primary" to="/login">Return to sign in</Link>} />
 }
 
+const homeFor: Record<UserRole, string> = { 'end-user': '/user/dashboard', 'zone-admin': '/zone/dashboard', enterprise: '/enterprise/dashboard' }
+
 export function AccessDeniedPage() {
-  return <UtilityFrame code="ACCESS DENIED" title="This area isn’t available" message="Choose one of the temporary Phase 1 workspaces to continue." actions={<><Link className="button button-primary" to="/user/dashboard">End-user</Link><Link className="button button-secondary" to="/zone/dashboard">Zone admin</Link><Link className="button button-secondary" to="/enterprise/dashboard">Enterprise</Link></>} />
+  const { user, logout } = useAuth()
+  return <UtilityFrame
+    code="ACCESS DENIED"
+    title="This area isn’t available"
+    message={user ? 'Your account does not have permission to open that page.' : 'Please sign in to continue.'}
+    actions={user
+      ? <><Link className="button button-primary" to={homeFor[user.role]}>Go to my dashboard</Link><button className="button button-secondary" onClick={logout}>Sign out</button></>
+      : <Link className="button button-primary" to="/login">Go to sign in</Link>}
+  />
 }
 
