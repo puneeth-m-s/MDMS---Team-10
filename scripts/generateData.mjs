@@ -39,24 +39,34 @@ for (const zone of db.zones) {
 }
 
 for (const user of db.users.filter((entry) => entry.role === 'end-user')) {
-  const meter = db.meters.find((entry) => entry.ownerId === user.id)
+  const userMeters = db.meters.filter((entry) => entry.ownerId === user.id)
+  const meter = userMeters[0]
+  const userNumber = Number(user.id.slice(-3))
+  const meterReadings = userMeters.map((readingMeter, meterIndex) => ({
+    meter: readingMeter,
+    index: meterIndex,
+    value: 16420 + userNumber * 40 + meterIndex * 137,
+  }))
   for (const [monthIndex, monthDate] of months.entries()) {
     const nextMonth = new Date(Date.UTC(monthDate.getUTCFullYear(), monthDate.getUTCMonth() + 1, 1))
     const monthId = `${monthDate.getUTCFullYear()}-${String(monthDate.getUTCMonth() + 1).padStart(2, '0')}`
-    const amount = money(2150 + (Number(user.id.slice(-3)) * 31 + monthIndex * 67) % 1600)
-    const status = monthIndex === 11 ? 'Pending' : monthIndex === 10 && Number(user.id.slice(-3)) % 3 === 0 ? 'Overdue' : monthIndex % 4 === 0 ? 'Overdue' : 'Paid'
+    const amount = money(2150 + (userNumber * 31 + monthIndex * 67) % 1600)
+    const status = monthIndex === 11 ? 'Pending' : monthIndex === 10 && userNumber % 3 === 0 ? 'Overdue' : monthIndex % 4 === 0 ? 'Overdue' : 'Paid'
     const billId = `bill-${user.id}-${monthId}`
     db.bills.push({ id: billId, userId: user.id, meterId: meter.id, month: monthId, amount, dueDate: `${monthId}-10`, status, paidOn: status === 'Paid' ? `${monthId}-08` : null })
     const days = Math.round((nextMonth - monthDate) / 86400000)
-    const dailyConsumption = 9.2 + monthIndex / 8
     for (let day = 0; day < days; day += 1) {
-        const date = new Date(monthDate)
-        date.setUTCDate(day + 1)
-        const consumption = money(dailyConsumption + ((day * 7 + monthIndex) % 13) / 10)
-        const reading = money(16420 + Number(user.id.slice(-3)) * 40 + monthIndex * 315 + day * dailyConsumption)
-        if (user.id === 'customer-001') db.billDays.push({ id: `${billId}-day-${String(day + 1).padStart(2, '0')}`, billId, date: isoDay(date), reading, consumption, cost: money(consumption * 8.4) })
-        db.readings.push({ id: `reading-${meter.id}-${isoDay(date)}`, meterId: meter.id, date: isoDay(date), reading, difference: consumption, notes: day % 11 === 0 ? 'Peak-hour use' : 'Normal reading' })
+      const date = new Date(monthDate)
+      date.setUTCDate(day + 1)
+      const dateKey = isoDay(date)
+      for (const meterReading of meterReadings) {
+        const dailyConsumption = 9.2 + monthIndex / 8 + ((userNumber * 3 + meterReading.index * 5) % 17) / 10
+        const consumption = money(dailyConsumption + ((day * 7 + monthIndex + userNumber * 5 + meterReading.index * 3) % 13) / 10)
+        meterReading.value = money(meterReading.value + consumption)
+        if (user.id === 'customer-001' && meterReading.index === 0) db.billDays.push({ id: `${billId}-day-${String(day + 1).padStart(2, '0')}`, billId, date: dateKey, reading: meterReading.value, consumption, cost: money(consumption * 8.4) })
+        db.readings.push({ id: `reading-${meterReading.meter.id}-${dateKey}`, meterId: meterReading.meter.id, date: dateKey, reading: meterReading.value, difference: consumption, notes: day % 11 === 0 ? 'Peak-hour use' : 'Normal reading' })
       }
+    }
   }
 }
 
@@ -66,29 +76,21 @@ for (let hour = 0; hour < 24; hour += 1) {
   db.hourlyReadings.push({ id: `hour-${String(hour).padStart(2, '0')}`, meterId: firstMeter.id, timestamp: `2026-11-24T${String(hour).padStart(2, '0')}:00:00.000Z`, reading: money(20500 + hour * 0.38), consumption })
 }
 
-for (const [range, count] of [['day', 24], ['week', 7], ['month', 5], ['year', 12]]) {
-  for (let index = 0; index < count; index += 1) {
-    const value = money(12 + (index * 13 % 31) / 4 + (range === 'day' ? 4 : 0))
-    const period = range === 'day' ? `${String(index).padStart(2, '0')}:00` : range === 'week' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][index] : range === 'month' ? `Week ${index + 1}` : months[index].toLocaleString('en-IN', { month: 'short', timeZone: 'UTC' })
-    db.chartSeries.push({ id: `user-${range}-${index + 1}`, scope: 'user', scopeId: 'customer-001', range, period, value, previous: money(value * (index % 2 ? 0.92 : 1.08)) })
-  }
-}
-
 for (const zone of zoneSpecs) {
   for (let index = 0; index < 7; index += 1) {
     const period = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][index]
     const value = 2100 + zoneSpecs.indexOf(zone) * 180 + index * 32
-    db.chartSeries.push({ id: `zone-week-${zone.id}-${index + 1}`, scope: 'zone', scopeId: zone.id, range: 'week', period, value, previous: money(value * 0.94) })
+    db.chartSeries.push({ id: `zone-week-${zone.id}-${index + 1}`, scope: 'zone', scopeId: zone.id, range: 'week', period, value })
   }
   for (let index = 0; index < 12; index += 1) {
     const period = months[index].toLocaleString('en-IN', { month: 'short', timeZone: 'UTC' })
     const value = 280 + zoneSpecs.indexOf(zone) * 18 + index * 3 + (index % 3) * 7
-    db.chartSeries.push({ id: `zone-${zone.id}-${index + 1}`, scope: 'zone', scopeId: zone.id, range: 'month', period, value, previous: money(value * 0.94) })
-    db.chartSeries.push({ id: `enterprise-${zone.id}-${index + 1}`, scope: 'enterprise', scopeId: 'all', range: 'year', period: `${period} · ${zone.name}`, zoneName: zone.name, value, previous: money(value * 0.94) })
-    db.chartSeries.push({ id: `enterprise-month-${zone.id}-${index + 1}`, scope: 'enterprise', scopeId: 'all', range: 'month', period, zoneName: zone.name, value, previous: money(value * 0.94) })
+    db.chartSeries.push({ id: `zone-${zone.id}-${index + 1}`, scope: 'zone', scopeId: zone.id, range: 'month', period, value })
+    db.chartSeries.push({ id: `enterprise-${zone.id}-${index + 1}`, scope: 'enterprise', scopeId: 'all', range: 'year', period: `${period} · ${zone.name}`, zoneName: zone.name, value })
+    db.chartSeries.push({ id: `enterprise-month-${zone.id}-${index + 1}`, scope: 'enterprise', scopeId: 'all', range: 'month', period, zoneName: zone.name, value })
   }
 }
-for (const zone of zoneSpecs) db.chartSeries.push({ id: `enterprise-zone-${zone.id}`, scope: 'enterprise', scopeId: 'all', range: 'current', period: zone.name, zoneName: zone.name, value: 318 + zoneSpecs.indexOf(zone) * 28, previous: 300 + zoneSpecs.indexOf(zone) * 25 })
+for (const zone of zoneSpecs) db.chartSeries.push({ id: `enterprise-zone-${zone.id}`, scope: 'enterprise', scopeId: 'all', range: 'current', period: zone.name, zoneName: zone.name, value: 318 + zoneSpecs.indexOf(zone) * 28 })
 
 for (let index = 0; index < 24; index += 1) {
   const zone = zoneSpecs[index % zoneSpecs.length]
