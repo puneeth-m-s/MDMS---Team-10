@@ -38,7 +38,7 @@ public class PagedResult<T>
 ///   ?name:contains=ana        operators: :contains :startsWith :endsWith :gte :lte :gt :lt :ne :eq :in
 ///   ?dueDate_gte=2026-12-01   the same operators with an underscore
 ///   ?q=pune                   search in every text column
-/// Unknown field names are ignored, so nobody can sort or filter on anything that is not a column.
+/// Unknown field names and invalid values are rejected with a 400 response.
 /// The total number of matching rows is always sent in the X-Total-Count header too.
 /// </summary>
 public static class PagedQuery
@@ -49,14 +49,14 @@ public static class PagedQuery
     private static readonly string[] Operators =
         ["gte", "lte", "gt", "lt", "ne", "eq", "like", "contains", "startswith", "endswith", "in"];
 
-    private const int MaxLimit = 1000;
+    public const int MaxLimit = 1000;
 
     private static readonly MethodInfo ToLowerMethod = typeof(string).GetMethod(nameof(string.ToLower), Type.EmptyTypes)!;
     private static readonly MethodInfo ContainsMethod = typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!;
     private static readonly MethodInfo StartsWithMethod = typeof(string).GetMethod(nameof(string.StartsWith), [typeof(string)])!;
     private static readonly MethodInfo EndsWithMethod = typeof(string).GetMethod(nameof(string.EndsWith), [typeof(string)])!;
 
-    public static async Task<PagedResult<T>> ToPagedResultAsync<T>(this IQueryable<T> source, IQueryCollection query)
+    public static async Task<PagedResult<T>> ToPagedResultAsync<T>(this IQueryable<T> source, IQueryCollection query, CancellationToken cancellationToken = default)
         where T : class
     {
         // Only plain columns can be filtered or sorted.
@@ -69,7 +69,7 @@ public static class PagedQuery
         {
             if (Reserved.Contains(key)) continue;
             var (name, op) = SplitKey(key, props);
-            if (!props.TryGetValue(name, out var prop)) continue;
+            if (!props.TryGetValue(name, out var prop)) throw Bad(key);
 
             var values = rawValues.Where(v => !string.IsNullOrEmpty(v)).Select(v => v!).ToArray();
             if (op == "in")
@@ -97,11 +97,13 @@ public static class PagedQuery
         }
 
         // 3. Total number of matching rows (before paging)
-        var total = await source.CountAsync();
+        var total = await source.CountAsync(cancellationToken);
 
         // 4. Sorting (then by Id, so pages never overlap)
         var sortFields = query["_sort"].ToString().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var orders = query["_order"].ToString().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (orders.Length > 0 && (sortFields.Length == 0 || orders.Length > sortFields.Length || orders.Any(order => !order.Equals("asc", StringComparison.OrdinalIgnoreCase) && !order.Equals("desc", StringComparison.OrdinalIgnoreCase))))
+            throw Bad("_order");
         var isOrdered = false;
         for (var i = 0; i < sortFields.Length; i++)
         {
@@ -109,7 +111,7 @@ public static class PagedQuery
             var desc = field.StartsWith('-');
             if (desc) field = field[1..];
             if (i < orders.Length && orders[i].Equals("desc", StringComparison.OrdinalIgnoreCase)) desc = true;
-            if (!props.TryGetValue(field, out var sortProp)) continue;
+            if (!props.TryGetValue(field, out var sortProp)) throw Bad("_sort");
 
             source = AddOrder(source, sortProp, desc, isOrdered);
             isOrdered = true;
@@ -124,9 +126,9 @@ public static class PagedQuery
         var wantsEnvelope = query.ContainsKey("_per_page") || (query.ContainsKey("_page") && !query.ContainsKey("_limit"));
         if (wantsEnvelope)
         {
-            var perPage = Math.Clamp(ParseInt(query["_per_page"].ToString(), 10), 1, MaxLimit);
-            var page = Math.Max(ParseInt(query["_page"].ToString(), 1), 1);
-            var rows = await source.Skip((page - 1) * perPage).Take(perPage).ToListAsync();
+            var perPage = ParseBoundedInt(query["_per_page"].ToString(), 10, 1, MaxLimit, "_per_page");
+            var page = ParseBoundedInt(query["_page"].ToString(), 1, 1, int.MaxValue / perPage, "_page");
+            var rows = await source.Skip((page - 1) * perPage).Take(perPage).ToListAsync(cancellationToken);
             var pages = (int)Math.Ceiling(total / (double)perPage);
 
             return new PagedResult<T>
@@ -148,11 +150,11 @@ public static class PagedQuery
 
         if (query.ContainsKey("_limit"))
         {
-            var limit = Math.Clamp(ParseInt(query["_limit"].ToString(), 10), 1, MaxLimit);
+            var limit = ParseBoundedInt(query["_limit"].ToString(), 10, 1, MaxLimit, "_limit");
             source = source.Take(limit);
         }
 
-        return new PagedResult<T> { Rows = await source.ToListAsync(), Total = total };
+        return new PagedResult<T> { Rows = await source.ToListAsync(cancellationToken), Total = total };
     }
 
     /* ---------------- helpers ---------------- */
@@ -163,7 +165,13 @@ public static class PagedQuery
         return t.IsPrimitive || t == typeof(string) || t == typeof(decimal) || t == typeof(DateOnly) || t == typeof(DateTime);
     }
 
-    private static int ParseInt(string text, int fallback) => int.TryParse(text, out var n) ? n : fallback;
+    private static int ParseBoundedInt(string text, int fallback, int minimum, int maximum, string key)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return fallback;
+        if (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) || value < minimum || value > maximum)
+            throw Bad(key);
+        return value;
+    }
 
     private static InvalidQueryException Bad(string key) => new($"Invalid filter '{key}'.");
 
@@ -220,7 +228,8 @@ public static class PagedQuery
                     break;
                 default:
                 {
-                    var constant = Expression.Constant(ParseValue(raw, prop.PropertyType, key), prop.PropertyType);
+                    var valueType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
+                    var constant = Expression.Convert(Expression.Constant(ParseValue(raw, valueType, key)), prop.PropertyType);
                     clause = op switch
                     {
                         "eq" or "in" => Expression.Equal(member, constant),
@@ -251,7 +260,7 @@ public static class PagedQuery
             if (t == typeof(DateTime))
                 return DateTime.Parse(raw, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal);
             if (t == typeof(bool)) return bool.Parse(raw);
-            return Convert.ChangeType(raw, t, CultureInfo.InvariantCulture);
+            return Convert.ChangeType(raw, t, CultureInfo.InvariantCulture)!;
         }
         catch (Exception ex) when (ex is FormatException or OverflowException or InvalidCastException)
         {

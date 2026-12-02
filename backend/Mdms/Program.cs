@@ -1,13 +1,26 @@
 using Mdms.Data;
+using Mdms.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+// Keep API diagnostics available in the console without requiring Windows Event Log permissions.
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
 
+builder.Services.AddControllers();
+builder.Services.AddSwaggerGen();
+builder.Services.AddProblemDetails(options =>
+{
+    options.CustomizeProblemDetails = context =>
+        context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
+});
+
+var connectionString = builder.Configuration.GetConnectionString("Default")
+    ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured.");
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+    options.UseNpgsql(connectionString));
+builder.Services.AddScoped(typeof(IResourceReadService<>), typeof(ResourceReadService<>));
 
 builder.Services.AddCors(options =>
 {
@@ -22,7 +35,8 @@ var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseSwagger();
+    app.UseSwaggerUI();
 
     // Development only: create/upgrade the tables, then fill them from db.json if empty.
     using var scope = app.Services.CreateScope();
@@ -32,13 +46,27 @@ if (app.Environment.IsDevelopment())
     await DbSeeder.SeedAsync(db, dbJson, app.Logger);
 }
 
+app.UseExceptionHandler();
 app.UseCors("Frontend");
 app.MapControllers();
 
-// Quick check: open http://localhost:5000/health in the browser.
-app.MapGet("/health", async (AppDbContext db) =>
-    await db.Database.CanConnectAsync()
-        ? Results.Ok(new { status = "ok", database = "connected" })
-        : Results.Problem("Cannot connect to the database."));
+app.MapGet("/health", async (AppDbContext db, ILogger<Program> logger, HttpContext context, CancellationToken cancellationToken) =>
+{
+    try
+    {
+        if (await db.Database.CanConnectAsync(cancellationToken))
+            return (IResult)Results.Ok(new { status = "ok", database = "connected" });
+    }
+    catch (Exception exception)
+    {
+        logger.LogError(exception, "Database health check failed.");
+    }
+
+    return Results.Problem(
+        title: "Database unavailable",
+        detail: "The API cannot connect to its database.",
+        statusCode: StatusCodes.Status503ServiceUnavailable,
+        extensions: new Dictionary<string, object?> { ["traceId"] = context.TraceIdentifier });
+});
 
 app.Run();

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { DataTable, type TableColumn } from '../../../shared/components/DataTable'
 import { useApiList, useApiRecord } from '../../../shared/components/useApi'
-import { ChartCard, EmptyState, Loader, PageHeader, StatCard, StatusBadge } from '../../../shared/components/ui'
+import { ChartCard, EmptyState, Loader, PageHeader, SelectInput, StatCard, StatusBadge } from '../../../shared/components/ui'
 import type { Bill, BillDay, ConsumptionPoint, Meter, NotificationRecord, Reading, UserRecord, Zone } from '../types'
 
 const DEMO_USER = window.localStorage.getItem('mdms-user-id') || 'customer-001'
@@ -45,16 +45,18 @@ function buildConsumptionSeries(readings: Reading[], userId: string, range: stri
 
 export function DashboardPage() {
   const [range, setRange] = useState('Week')
+  const [selectedMeterId, setSelectedMeterId] = useState('')
   const userId = currentUserId()
   const { data: user } = useApiRecord<UserRecord>('users', userId)
   const { data: zone } = useApiRecord<Zone>('zones', user?.zoneId ?? DEMO_ZONE)
   const { data: meters } = useApiList<Meter>('meters', { ownerId: userId })
-  const meterIds = meters.map((item) => item.id)
-  const readingsQuery = meterIds.length ? { 'meterId:in': meterIds.join(','), _sort: 'date' } : { meterId: '__no_meters__' }
+  const activeMeterId = meters.some((item) => item.id === selectedMeterId) ? selectedMeterId : meters[0]?.id ?? ''
+  const meter = meters.find((item) => item.id === activeMeterId)
+  const readingsQuery = activeMeterId ? { meterId: activeMeterId, _sort: 'date' } : { meterId: '__no_meters__' }
   const { data: chartReadings } = useApiList<Reading>('readings', readingsQuery)
   const series = buildConsumptionSeries(chartReadings, userId, range)
-  const meter = meters[0]
-  const { data: recentReading } = useApiList<Reading>('readings', { meterId: meter?.id ?? '', date: meter?.lastReadingAt.slice(0, 10) ?? '' })
+  const recentReadingQuery = meter ? { meterId: meter.id, date: meter.lastReadingAt.slice(0, 10) } : { meterId: '__no_meter__' }
+  const { data: recentReading } = useApiList<Reading>('readings', recentReadingQuery)
   const { data: bills } = useApiList<Bill>('bills', { userId, _sort: '-month' })
   const latestBill = bills[0]
   const lastPaid = bills.find((bill) => bill.status === 'Paid')
@@ -66,6 +68,7 @@ export function DashboardPage() {
     <div className="welcome-card"><div><p className="eyebrow">{today.toUpperCase()}</p><h2>Good morning, {user?.name?.split(' ')[0] ?? 'Ananya'} 👋</h2><p>Your energy, made easier to understand.</p></div><div className="welcome-meta"><div><small>Last synced</small><strong>{meter ? new Date(meter.lastReadingAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—'}</strong></div><div><small>Data source</small><strong>{meter?.id ?? 'Meter pending'}</strong></div></div></div>
     <PageHeader title="Your energy overview" subtitle={`Here’s what’s happening with your home in ${zoneName}.`} />
     <div className="stat-grid"><StatCard label="Current consumption" value={recentReading[0] ? `${recentReading[0].difference.toFixed(1)} kWh` : '—'} hint="Latest daily usage" /><StatCard label="This month’s bill" value={latestBill ? formatMoney(latestBill.amount) : '—'} hint={latestBill ? `Due ${formatDate(latestBill.dueDate)}` : 'No bill available'} tone="green" /><StatCard label="Outstanding balance" value={formatMoney(outstanding)} hint="Across unpaid bills" tone="amber" /><StatCard label="Last payment" value={lastPaid ? formatMoney(lastPaid.amount) : '—'} hint={lastPaid?.paidOn ? `Paid ${formatDate(lastPaid.paidOn)}` : 'No payment recorded'} tone="violet" /></div>
+    {meters.length > 1 && <div className="date-range-row"><SelectInput label="Meter" value={activeMeterId} onChange={setSelectedMeterId} options={meters.map((item) => ({ label: item.id, value: item.id }))} /></div>}
     <div className="dashboard-grid"><ChartCard title="Consumption overview" data={series} range={range} onRangeChange={setRange} valueLabel="kWh" /><section className="surface-card quick-card"><h2>Quick actions</h2><p>Jump to the things you need most.</p><div className="quick-actions"><QuickAction to="/user/bills" icon="₹" label="Pay bill" /><QuickAction to="/user/bills" icon="▤" label="View bill history" /><QuickAction to="/user/meter-data" icon="⌁" label="View detailed usage" /><QuickAction to="/user/alerts" icon="◉" label="Manage notifications" /></div></section></div>
   </>
 }
@@ -104,16 +107,17 @@ export function MeterDataPage() {
   const [range, setRange] = useState('Month')
   const [startDate, setStartDate] = useState('2026-10-26')
   const [endDate, setEndDate] = useState('2026-11-25')
+  const [selectedMeterId, setSelectedMeterId] = useState('')
   const userId = currentUserId()
-  const { data: meter } = useApiList<Meter>('meters', { ownerId: userId })
-  const meterId = meter[0]?.id ?? ''
+  const { data: meters } = useApiList<Meter>('meters', { ownerId: userId })
+  const meterId = meters.some((item) => item.id === selectedMeterId) ? selectedMeterId : meters[0]?.id ?? ''
   const readingQuery = meterId ? { meterId, 'date:gte': startDate, 'date:lte': endDate, _sort: 'date' } : { meterId: '__no_meter__' }
   const { data: chartReadings } = useApiList<Reading>('readings', readingQuery)
   const points = buildConsumptionSeries(chartReadings, userId, range)
   const columns: TableColumn<{ id: string; meterId: string; date: string; reading: number; difference: number; notes: string }>[] = [
     { key: 'date', title: 'Date', sortable: true, render: (row) => formatDate(row.date) }, { key: 'reading', title: 'Reading', render: (row) => `${row.reading.toLocaleString('en-IN')} kWh` }, { key: 'difference', title: 'Difference', render: (row) => `${row.difference.toFixed(1)} kWh` }, { key: 'notes', title: 'Notes' },
   ]
-  return <><PageHeader title="Meter data" subtitle="Explore daily readings and consumption across the selected date range." /><section className="content-card"><div className="chart-head"><div><h2>Consumption trend</h2><p>{meterId || 'Meter readings'} · selected date range</p></div><div className="range-toggle">{['Day', 'Week', 'Month'].map((item) => <button type="button" className={range === item ? 'selected' : ''} key={item} onClick={() => setRange(item)}>{item}</button>)}</div></div><div className="date-range-row"><label className="field">From<input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label><label className="field">To<input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label></div></section><ChartCard title="Consumption trend" data={points} kind="line" valueLabel="kWh" /><div className="section-heading"><div><h2>Reading history</h2><p>Detailed meter readings for the selected range.</p></div></div><DataTable<{ id: string; meterId: string; date: string; reading: number; difference: number; notes: string }> resource="readings" columns={columns} baseQuery={{ meterId, 'date:gte': startDate, 'date:lte': endDate }} searchField="date" searchLabel="Search date" sortField="-date" /></>
+  return <><PageHeader title="Meter data" subtitle="Explore daily readings and consumption across the selected date range." /><section className="content-card">{meters.length > 1 && <div className="date-range-row"><SelectInput label="Meter" value={meterId} onChange={setSelectedMeterId} options={meters.map((item) => ({ label: item.id, value: item.id }))} /></div>}<div className="chart-head"><div><h2>Consumption trend</h2><p>{meterId || 'Meter readings'} · selected date range</p></div><div className="range-toggle">{['Day', 'Week', 'Month'].map((item) => <button type="button" className={range === item ? 'selected' : ''} key={item} onClick={() => setRange(item)}>{item}</button>)}</div></div><div className="date-range-row"><label className="field">From<input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label><label className="field">To<input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label></div></section><ChartCard title="Consumption trend" data={points} kind="line" valueLabel="kWh" /><div className="section-heading"><div><h2>Reading history</h2><p>Detailed meter readings for the selected range.</p></div></div><DataTable<{ id: string; meterId: string; date: string; reading: number; difference: number; notes: string }> resource="readings" columns={columns} baseQuery={{ meterId: meterId || '__no_meter__', 'date:gte': startDate, 'date:lte': endDate }} searchField="date" searchLabel="Search date" sortField="-date" /></>
 }
 
 export function AlertsPage() {

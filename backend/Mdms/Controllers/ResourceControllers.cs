@@ -1,44 +1,44 @@
-using Mdms.Data;
 using Mdms.Models;
+using Mdms.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Mdms.Controllers;
 
 [Route("zones")]
-public class ZonesController(AppDbContext db) : ResourceController<Zone>(db) { }
+public class ZonesController(IResourceReadService<Zone> resources) : ResourceController<Zone>(resources) { }
 
 [Route("users")]
-public class UsersController(AppDbContext db) : ResourceController<AppUser>(db) { }
+public class UsersController(IResourceReadService<AppUser> resources) : ResourceController<AppUser>(resources) { }
 
 [Route("meters")]
-public class MetersController(AppDbContext db) : ResourceController<Meter>(db) { }
+public class MetersController(IResourceReadService<Meter> resources) : ResourceController<Meter>(resources) { }
 
 [Route("bills")]
-public class BillsController(AppDbContext db) : ResourceController<Bill>(db) { }
+public class BillsController(IResourceReadService<Bill> resources) : ResourceController<Bill>(resources) { }
 
 [Route("billDays")]
-public class BillDaysController(AppDbContext db) : ResourceController<BillDay>(db) { }
+public class BillDaysController(IResourceReadService<BillDay> resources) : ResourceController<BillDay>(resources) { }
 
 [Route("chartSeries")]
-public class ChartSeriesController(AppDbContext db) : ResourceController<ChartSeries>(db) { }
+public class ChartSeriesController(IResourceReadService<ChartSeries> resources) : ResourceController<ChartSeries>(resources) { }
 
 [Route("readings")]
-public class ReadingsController(AppDbContext db) : ResourceController<MeterReading>(db) { }
+public class ReadingsController(IResourceReadService<MeterReading> resources) : ResourceController<MeterReading>(resources) { }
 
 [Route("hourlyReadings")]
-public class HourlyReadingsController(AppDbContext db) : ResourceController<HourlyReading>(db) { }
+public class HourlyReadingsController(IResourceReadService<HourlyReading> resources) : ResourceController<HourlyReading>(resources) { }
 
 [Route("alerts")]
-public class AlertsController(AppDbContext db) : ResourceController<Alert>(db) { }
+public class AlertsController(IResourceReadService<Alert> resources) : ResourceController<Alert>(resources) { }
 
 [Route("notifications")]
-public class NotificationsController(AppDbContext db) : ResourceController<AppNotification>(db) { }
+public class NotificationsController(IResourceReadService<AppNotification> resources) : ResourceController<AppNotification>(resources) { }
 
 [Route("auditLogs")]
-public class AuditLogsController(AppDbContext db) : ResourceController<AuditLog>(db) { }
+public class AuditLogsController(IResourceReadService<AuditLog> resources) : ResourceController<AuditLog>(resources) { }
 
 [Route("zoneSettings")]
-public class ZoneSettingsController(AppDbContext db) : ResourceController<ZoneSettings>(db) { }
+public class ZoneSettingsController(IResourceReadService<ZoneSettings> resources) : ResourceController<ZoneSettings>(resources) { }
 
 [Route("enterpriseSettings")]
-public class EnterpriseSettingsController(AppDbContext db) : ResourceController<EnterpriseSettings>(db) { }
+public class EnterpriseSettingsController(IResourceReadService<EnterpriseSettings> resources) : ResourceController<EnterpriseSettings>(resources) { }
