@@ -1,1 +1,1 @@
-export type { Bill, BillDay, ConsumptionPoint, Meter, NotificationRecord, PageResult, Reading, UserRecord, Zone } from '../../../shared/types'
+export type { Bill, BillDay, ConsumptionPoint, HourlyReading, Meter, NotificationRecord, PageResult, Reading, UserRecord, Zone } from '../../../shared/types'

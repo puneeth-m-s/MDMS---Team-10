@@ -1,9 +1,10 @@
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react'
-import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { createBrowserRouter, Navigate, useLocation } from 'react-router-dom'
 import App from '../App'
 import { AppLayout } from '../shared/layout/AppLayout'
 import { Loader } from '../shared/components/ui'
 import type { UserRole } from '../shared/types'
+import { useAuth, dashboardForRole } from '../shared/auth/AuthContext'
 
 const LoginPage = lazy(() => import('../features/auth/pages/AuthPages').then((module) => ({ default: module.LoginPage })))
 const ForgotPasswordPage = lazy(() => import('../features/auth/pages/AuthPages').then((module) => ({ default: module.ForgotPasswordPage })))
@@ -32,6 +33,7 @@ const EnterpriseSettings = lazy(() => import('../features/enterprise/pages/Pages
 const MaintenancePage = lazy(() => import('../shared/pages/SharedPages').then((module) => ({ default: module.MaintenancePage })))
 const AccessDeniedPage = lazy(() => import('../shared/pages/SharedPages').then((module) => ({ default: module.AccessDeniedPage })))
 const ProfilePage = lazy(() => import('../shared/pages/SharedPages').then((module) => ({ default: module.ProfilePage })))
+const MailboxPage = lazy(() => import('../shared/pages/SharedPages').then((module) => ({ default: module.MailboxPage })))
 const NotFoundPage = lazy(() => import('../shared/pages/SharedPages').then((module) => ({ default: module.NotFoundPage })))
 const ErrorPage = lazy(() => import('../shared/pages/SharedPages').then((module) => ({ default: module.ErrorPage })))
 
@@ -41,9 +43,22 @@ function LazyPage({ children }: { children: ReactNode }) {
 
 type LazyPageComponent = LazyExoticComponent<ComponentType>
 const lazyElement = (Page: LazyPageComponent) => <LazyPage><Page /></LazyPage>
+function RoleLayout({ requiredRole }: { requiredRole: UserRole }) {
+  const { user } = useAuth()
+  const location = useLocation()
+  if (!user) return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}${location.hash}` }} />
+  if (user.role !== requiredRole) return <Navigate to="/access-denied" replace state={{ requestedPath: location.pathname }} />
+  return <AppLayout role={requiredRole} />
+}
 function CurrentRoleLayout() {
-  const role = (window.localStorage.getItem('mdms-role') as UserRole | null) ?? 'end-user'
-  return <AppLayout role={role} />
+  const { user } = useAuth()
+  const location = useLocation()
+  if (!user) return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}${location.hash}` }} />
+  return <AppLayout role={user.role} />
+}
+function SessionStart() {
+  const { user } = useAuth()
+  return <Navigate to={user ? dashboardForRole(user.role) : '/login'} replace />
 }
 
 export const router = createBrowserRouter([
@@ -52,14 +67,15 @@ export const router = createBrowserRouter([
     element: <App />,
     errorElement: lazyElement(ErrorPage),
     children: [
-      { index: true, element: <Navigate to="/login" replace /> },
+      { index: true, element: <SessionStart /> },
       { path: 'login', element: lazyElement(LoginPage) },
       { path: 'forgot-password', element: lazyElement(ForgotPasswordPage) },
       { path: 'reset-password/:token', element: lazyElement(ResetPasswordPage) },
       { path: 'maintenance', element: lazyElement(MaintenancePage) },
       { path: 'access-denied', element: lazyElement(AccessDeniedPage) },
+      { path: 'dev/mailbox', element: lazyElement(MailboxPage) },
       { path: 'profile', element: <CurrentRoleLayout />, children: [{ index: true, element: lazyElement(ProfilePage) }] },
-      { path: 'user', element: <AppLayout role="end-user" />, children: [
+      { path: 'user', element: <RoleLayout requiredRole="end-user" />, children: [
         { path: 'dashboard', element: lazyElement(EndUserDashboard) },
         { path: 'bills', element: lazyElement(BillsPage) },
         { path: 'bills/:billId', element: lazyElement(BillDetailPage) },
@@ -67,7 +83,7 @@ export const router = createBrowserRouter([
         { path: 'alerts', element: lazyElement(UserAlertsPage) },
         { path: '*', element: lazyElement(NotFoundPage) },
       ] },
-      { path: 'zone', element: <AppLayout role="zone-admin" />, children: [
+      { path: 'zone', element: <RoleLayout requiredRole="zone-admin" />, children: [
         { path: 'dashboard', element: lazyElement(ZoneDashboard) },
         { path: 'meters', element: lazyElement(ZoneMeters) },
         { path: 'meters/:meterId', element: lazyElement(ZoneMeterDetail) },
@@ -77,7 +93,7 @@ export const router = createBrowserRouter([
         { path: 'settings', element: lazyElement(ZoneSettings) },
         { path: '*', element: lazyElement(NotFoundPage) },
       ] },
-      { path: 'enterprise', element: <AppLayout role="enterprise" />, children: [
+      { path: 'enterprise', element: <RoleLayout requiredRole="enterprise" />, children: [
         { path: 'dashboard', element: lazyElement(EnterpriseDashboard) },
         { path: 'zones', element: lazyElement(EnterpriseZones) },
         { path: 'zones/:zoneId', element: lazyElement(EnterpriseZoneDetail) },

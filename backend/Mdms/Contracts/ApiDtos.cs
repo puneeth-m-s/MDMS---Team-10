@@ -3,8 +3,8 @@ using Mdms.Models;
 namespace Mdms.Contracts;
 
 // API contracts intentionally mirror the read-only JSON shape consumed by the React client.
-public sealed record ZoneDto(string Id, string Name, string Location, string Pincode, string Description, string AdminId, string Status, string AdminName, int MeterCount);
-public sealed record UserDto(string Id, string Name, string Email, string Phone, string Role, string? ZoneId, string Status, DateOnly JoinedAt, int? MeterCount);
+public sealed record ZoneDto(string Id, string Name, string Location, string Pincode, string Description, string AdminId, string Status, string AdminName, int MeterCount, double Latitude, double Longitude);
+public sealed record UserDto(string Id, string Name, string Email, string Phone, string Role, string? ZoneId, string Status, DateOnly JoinedAt, int? MeterCount, DateTime CreatedAt, DateTime? DeactivatedAt, bool EmailNotifications, bool SmsNotifications);
 public sealed record MeterDto(string Id, string OwnerId, string OwnerName, string ZoneId, string ZoneName, string Status, double LastReading, DateTime LastReadingAt, DateOnly InstalledDate, string TariffCategory, string Address);
 public sealed record BillDto(string Id, string UserId, string MeterId, string Month, decimal Amount, DateOnly DueDate, string Status, DateOnly? PaidOn);
 public sealed record BillDayDto(string Id, string BillId, DateOnly Date, double Reading, double Consumption, decimal Cost);
@@ -21,8 +21,8 @@ public static class ApiDtoMapper
 {
     public static object Map<T>(T entity) where T : class => entity switch
     {
-        Zone x => new ZoneDto(x.Id, x.Name, x.Location, x.Pincode, x.Description, x.AdminId, x.Status, x.AdminName, x.MeterCount),
-        AppUser x => new UserDto(x.Id, x.Name, x.Email, x.Phone, x.Role, x.ZoneId, x.Status, x.JoinedAt, x.MeterCount),
+        Zone x => new ZoneDto(x.Id, x.Name, x.Location, x.Pincode, x.Description, x.AdminId, x.Status, x.AdminName, x.MeterCount, x.Latitude, x.Longitude),
+        AppUser x => new UserDto(x.Id, x.Name, x.Email, x.Phone, x.Role, x.ZoneId, x.Status, x.JoinedAt, x.MeterCount, x.CreatedAt, x.DeactivatedAt, x.EmailNotifications, x.SmsNotifications),
         Meter x => new MeterDto(x.Id, x.OwnerId, x.OwnerName, x.ZoneId, x.ZoneName, x.Status, x.LastReading, x.LastReadingAt, x.InstalledDate, x.TariffCategory, x.Address),
         Bill x => new BillDto(x.Id, x.UserId, x.MeterId, x.Month, x.Amount, x.DueDate, x.Status, x.PaidOn),
         BillDay x => new BillDayDto(x.Id, x.BillId, x.Date, x.Reading, x.Consumption, x.Cost),

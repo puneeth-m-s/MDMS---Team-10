@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Mdms.Models;
 
-// One class per table, matching the collections in the team's db.json.
+// One class per persistent MDMS database table.
 // Property names are PascalCase here; the API sends them as camelCase (zoneId, ownerName, ...).
 
 public class Zone
@@ -16,6 +16,8 @@ public class Zone
     public string Status { get; set; } = "";
     public string AdminName { get; set; } = "";
     public int MeterCount { get; set; }
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
 }
 
 public class AppUser
@@ -29,6 +31,41 @@ public class AppUser
     public string Status { get; set; } = "";
     public DateOnly JoinedAt { get; set; }
     public int? MeterCount { get; set; }          // only filled for end-users
+    public DateTime CreatedAt { get; set; }
+    public DateTime? DeactivatedAt { get; set; }
+    public string PasswordSalt { get; set; } = "";
+    public string PasswordHash { get; set; } = "";
+    public bool EmailNotifications { get; set; } = true;
+    public bool SmsNotifications { get; set; }
+}
+
+public class AuthSession
+{
+    public string Id { get; set; } = "";
+    public string UserId { get; set; } = "";
+    public string TokenHash { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
+    public DateTime? RevokedAt { get; set; }
+}
+
+public class PasswordResetToken
+{
+    public string Id { get; set; } = "";
+    public string TokenHash { get; set; } = "";
+    public string UserId { get; set; } = "";
+    public DateTime ExpiresAt { get; set; }
+    public bool Used { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class MailRecord
+{
+    public string Id { get; set; } = "";
+    public string To { get; set; } = "";
+    public string Subject { get; set; } = "";
+    public string Body { get; set; } = "";
+    public string Link { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
 }
 
 public class Meter
@@ -145,7 +182,7 @@ public class ZoneSettings
     public bool SmsEnabled { get; set; }
 }
 
-// A list with one item, exactly like in db.json: GET /enterpriseSettings returns [ { ... } ].
+// GET /enterpriseSettings returns this resource as a one-item list.
 public class EnterpriseSettings
 {
     public string Id { get; set; } = "";

@@ -1,61 +1,43 @@
-# MDMS · Phase 1
+# MDMS - Phase 2
 
-React, TypeScript and Vite frontend with a read-only ASP.NET Core Web API and PostgreSQL backend for the Meter Data Management System.
+React, TypeScript and Vite frontend with an ASP.NET Core API and PostgreSQL database. Application data is read and written directly through the .NET API.
 
 ## Start the project
 
-```bash
-npm install
-npm run generate:data
-```
+Prerequisites: Node.js, .NET 10 SDK and PostgreSQL. The API uses the existing `ConnectionStrings:Default` value from local configuration or User Secrets. Do not commit a real database password.
 
-Open two terminals in the project folder:
-
-```bash
-npm run server
-```
-
-```bash
-npm run dev
-```
-
-Vite serves the app at `http://localhost:5173`. JSON Server serves the read-only demo data at `http://localhost:3000`.
-
-## Run the .NET backend
-
-The React frontend remains unchanged and requests its API from `http://localhost:3000`. Run either JSON Server or the .NET API on that port, not both. The .NET API reads from PostgreSQL and seeds an empty development database from the repository's `db.json`.
-
-Prerequisites: .NET 10 SDK and PostgreSQL. Create a local `mdms_db` database, then set the backend connection string with User Secrets (do not commit a real password):
-
-```powershell
-dotnet user-secrets init --project backend/Mdms/Mdms.csproj
-dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=mdms_db;Username=postgres;Password=YOUR_LOCAL_PASSWORD" --project backend/Mdms/Mdms.csproj
-```
-
-Start the API from the repository root:
+Start the .NET API from the repository root:
 
 ```powershell
 dotnet run --project backend/Mdms/Mdms.csproj --launch-profile http
 ```
 
-In Development, startup applies EF Core migrations and seeds PostgreSQL if it is empty. The API listens on `http://localhost:3000`; Swagger UI is at `http://localhost:3000/swagger`, and the database health check is at `/health`. The API exposes read-only GET endpoints at the same resource paths the React app already requests, such as `/meters`, `/readings` and `/bills`.
+In Development, startup applies EF Core migrations and initializes credentials for existing Phase 1 accounts. The API listens on `http://localhost:3000`; Swagger UI is at `/swagger`, and database health is at `/health`.
 
-If the .NET SDK does not have the EF Core CLI installed, install it once and run migrations manually with:
+In another terminal, start the React app:
 
-```powershell
-dotnet tool install --global dotnet-ef
-dotnet ef database update --project backend/Mdms/Mdms.csproj --startup-project backend/Mdms/Mdms.csproj
+```bash
+npm install
+npm run dev
 ```
 
-Regenerate sample records with `npm run generate:data` before seeding a fresh development database. The seed runs only when the database has no zones; to refresh an already seeded database, use a separate development database or clear it intentionally before starting the API.
+Vite serves the app at `http://localhost:5173`. Set `VITE_API_BASE_URL` in `.env` if the API uses a different address. The API allows the local Vite origin through CORS.
 
-Open `/login` and choose one of the temporary End-user, Zone admin or Enterprise links to enter that workspace. The login, reset, management and settings forms validate their inputs, but Phase 1 does not save changes or perform real authentication, payments or email delivery.
+## Demo sign-in
 
-## Regenerate demo data
+Existing seeded accounts use the one-time Phase 2 initialization password `Meterwise@123`:
 
-`npm run generate:data` runs `scripts/generateData.mjs` to write the sample zones, users, meters, bills, readings, chart series, alerts, notifications, audit logs and settings to `db.json`.
+- Enterprise: `meera.kulkarni@meterwise.in`
+- Zone admins: `admin.mangalore@meterwise.in`, `admin.udupi@meterwise.in`, `admin.surathkal@meterwise.in`, `admin.mulki@meterwise.in`
+- End user: `customer001@example.in` (other seeded customers use the same password)
 
-All app data requests use GET through the shared Axios instance in `src/services/http.ts`. Filtering, sorting and pagination for tables are sent to the active data server (JSON Server or the .NET API).
+The API stores PBKDF2 password hashes, issues revocable bearer sessions, and enforces role and record scopes. New account credentials and reset links are stored in a development-only mail preview at `/dev/mailbox`; no SMTP service is configured.
+
+The Enterprise dashboard uses Google Maps markers. Copy `.env.example` to `.env` and set `VITE_GOOGLE_MAPS_API_KEY` to enable the map. The Phase 2 extra challenges (automatic logout, localization, remembered themes, and heatmap) are not implemented.
+
+## Database
+
+The database is persistent: account, meter, zone, settings, alert, notification, and audit changes are saved by the API. Apply schema changes with EF Core migrations.
 
 ## Team workflow
 

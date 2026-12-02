@@ -1,1 +1,1 @@
-export type { AlertRecord, ConsumptionPoint, Meter, PageResult, Reading, UserRecord, ZoneSettings } from '../../../shared/types'
+export type { AlertRecord, ConsumptionPoint, HourlyReading, Meter, NotificationRecord, PageResult, Reading, UserRecord, Zone, ZoneSettings } from '../../../shared/types'

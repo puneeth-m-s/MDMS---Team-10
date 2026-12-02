@@ -8,6 +8,8 @@ export interface Zone {
   location: string
   pincode: string
   description: string
+  latitude: number
+  longitude: number
   adminId: string
   adminName?: string
   meterCount?: number
@@ -24,6 +26,10 @@ export interface UserRecord {
   meterCount?: number
   status: 'Active' | 'Deactivated'
   joinedAt: string
+  createdAt: string
+  deactivatedAt: string | null
+  emailNotifications: boolean
+  smsNotifications: boolean
 }
 
 export interface Meter {
@@ -99,6 +105,24 @@ export interface AuditLog {
   action: string
   resource: string
   status: 'Success' | 'Failed'
+}
+
+export interface PasswordResetToken {
+  id: string
+  token: string
+  userId: string
+  expiresAt: string
+  used: boolean
+  createdAt: string
+}
+
+export interface MailRecord {
+  id: string
+  to: string
+  subject: string
+  body: string
+  link: string
+  createdAt: string
 }
 
 export interface ZoneSettings {

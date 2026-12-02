@@ -1,9 +1,12 @@
 import { useContext, useEffect, useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import type { Query } from '../../services/dataService'
-import { getResourcePage } from '../services/resourceRegistry'
+import { getResourceList, getResourcePage } from '../services/resourceRegistry'
 import type { PageResult } from '../types'
 import { EmptyState, Pagination, Skeleton } from './ui'
 import { ServiceFeatureContext } from '../services/ServiceFeatureContext'
+import { DATA_CHANGED_EVENT } from '../../services/mutations'
+import { downloadCsv } from '../utils/csv'
 
 export interface TableColumn<T> {
   key: keyof T | string
@@ -25,14 +28,19 @@ interface DataTableProps<T> {
   baseQuery?: Query
   selectable?: boolean
   onSelectionChange?: (ids: string[]) => void
+  onBulkAction?: (ids: string[]) => void | Promise<void>
+  bulkActionLabel?: string
+  exportCsv?: boolean
+  exportFilename?: string
 }
 
-export function DataTable<T extends { id: string }>({ resource, columns, searchField, searchLabel = 'Search', filterField, filterOptions, filterLabels = {}, sortField, rowAction, baseQuery = {}, selectable = false, onSelectionChange }: DataTableProps<T>) {
+export function DataTable<T extends { id: string }>({ resource, columns, searchField, searchLabel = 'Search', filterField, filterOptions, filterLabels = {}, sortField, rowAction, baseQuery = {}, selectable = false, onSelectionChange, onBulkAction, bulkActionLabel = 'Deactivate selected', exportCsv = false, exportFilename }: DataTableProps<T>) {
   const feature = useContext(ServiceFeatureContext)
-  const [page, setPage] = useState(1)
-  const [search, setSearch] = useState('')
-  const [filter, setFilter] = useState('')
-  const [sort, setSort] = useState(sortField ?? '')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [page, setPage] = useState(() => Math.max(1, Number(searchParams.get('_page')) || 1))
+  const [search, setSearch] = useState(() => searchField ? searchParams.get(`${searchField}:contains`) ?? '' : '')
+  const [filter, setFilter] = useState(() => filterField ? searchParams.get(filterField) ?? '' : '')
+  const [sort, setSort] = useState(() => searchParams.get('_sort') ?? sortField ?? '')
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [result, setResult] = useState<PageResult<T> | null>(null)
   const [loading, setLoading] = useState(true)
@@ -40,18 +48,46 @@ export function DataTable<T extends { id: string }>({ resource, columns, searchF
   const baseQueryKey = JSON.stringify(baseQuery)
 
   useEffect(() => {
+    const next = new URLSearchParams(searchParams)
+    next.set('_page', String(page))
+    if (sort) next.set('_sort', sort)
+    else next.delete('_sort')
+    if (searchField) {
+      next.delete(`${searchField}:contains`)
+      if (search.trim()) next.set(`${searchField}:contains`, search.trim())
+    }
+    if (filterField) {
+      next.delete(filterField)
+      if (filter) next.set(filterField, filter)
+    }
+    const current = searchParams.toString()
+    if (next.toString() !== current) setSearchParams(next, { replace: true })
+  }, [page, search, filter, sort, searchField, filterField, searchParams, setSearchParams])
+
+  useEffect(() => {
     let active = true
-    const timer = window.setTimeout(() => {
+    const load = () => {
       setLoading(true)
       setError('')
       const query: Query = { ...(JSON.parse(baseQueryKey) as Query), _page: page, _per_page: 8 }
       if (sort) query._sort = sort
       if (search.trim() && searchField) query[`${searchField}:contains`] = search.trim()
       if (filter && filterField) query[filterField] = filter
-      getResourcePage<T>(resource, query, feature).then((data) => { if (active) setResult(data) }).catch(() => { if (active) setError('Could not load this data. Check that JSON Server is running.') }).finally(() => { if (active) setLoading(false) })
-    }, 180)
-    return () => { active = false; window.clearTimeout(timer) }
+      getResourcePage<T>(resource, query, feature).then((data) => { if (active) setResult(data) }).catch(() => { if (active) setError('Could not load this data. Check that the .NET API is running.') }).finally(() => { if (active) setLoading(false) })
+    }
+    const timer = window.setTimeout(load, 180)
+    window.addEventListener(DATA_CHANGED_EVENT, load)
+    return () => { active = false; window.clearTimeout(timer); window.removeEventListener(DATA_CHANGED_EVENT, load) }
   }, [resource, page, search, filter, sort, searchField, filterField, baseQueryKey, feature])
+
+  const exportRows = async () => {
+    const query: Query = { ...(JSON.parse(baseQueryKey) as Query) }
+    if (sort) query._sort = sort
+    if (search.trim() && searchField) query[`${searchField}:contains`] = search.trim()
+    if (filter && filterField) query[filterField] = filter
+    const rows = await getResourceList<T>(resource, query, feature)
+    downloadCsv(exportFilename ?? `${resource}.csv`, columns.map((column) => column.title), rows.map((row) => columns.map((column) => row[column.key as keyof T])))
+  }
 
   const changeSort = (field: string) => { setSort((current) => current === field ? `-${field}` : field); setPage(1) }
   const rows = result?.data ?? []
@@ -61,12 +97,14 @@ export function DataTable<T extends { id: string }>({ resource, columns, searchF
   const updateSelection = (ids: string[]) => { setSelectedIds(ids); onSelectionChange?.(ids) }
   const selectVisible = (checked: boolean) => updateSelection(checked ? [...new Set([...selectedIds, ...visibleIds])] : selectedIds.filter((id) => !visibleIds.includes(id)))
 
-  useEffect(() => { setPage(1) }, [resource, baseQueryKey])
+  useEffect(() => { setPage(1); setSelectedIds([]) }, [resource, baseQueryKey])
 
   return <section className="table-card">
     <div className="table-tools">
       {searchField && <label className="search-control"><span aria-hidden="true">Search</span><input aria-label={searchLabel} placeholder={searchLabel} value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} /></label>}
       {filterField && filterOptions && <label className="filter-control"><span>Filter</span><select aria-label={`Filter by ${filterField}`} value={filter} onChange={(event) => { setFilter(event.target.value); setPage(1) }}><option value="">All</option>{filterOptions.map((option) => <option value={option} key={option}>{filterLabels[option] ?? option}</option>)}</select></label>}
+      {exportCsv && <button type="button" className="button button-secondary button-small" onClick={() => void exportRows()}>Export CSV</button>}
+      {onBulkAction && selectedIds.length > 0 && <button type="button" className="button button-secondary button-small" onClick={() => { void onBulkAction(selectedIds); updateSelection([]) }}>{bulkActionLabel} ({selectedIds.length})</button>}
     </div>
     {loading ? <div className="table-loading"><Skeleton rows={5} /></div> : error ? <EmptyState title="Could not load data" message={error} /> : rows.length === 0 ? <EmptyState /> : <>
       <div className="table-scroll"><table><thead><tr>{selectable && <th><input type="checkbox" aria-label="Select current page" checked={allVisibleSelected} onChange={(event) => selectVisible(event.target.checked)} /></th>}{columns.map((column) => <th key={String(column.key)}>{column.sortable ? <button type="button" className="sort-button" onClick={() => changeSort(String(column.key))}>{column.title}<span>{sort === column.key ? ' ↑' : sort === `-${String(column.key)}` ? ' ↓' : ' ↕'}</span></button> : column.title}</th>)}{rowAction && <th>Actions</th>}</tr></thead>

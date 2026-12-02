@@ -7,6 +7,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     public DbSet<Zone> Zones => Set<Zone>();
     public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
+    public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
+    public DbSet<MailRecord> Mails => Set<MailRecord>();
     public DbSet<Meter> Meters => Set<Meter>();
     public DbSet<Bill> Bills => Set<Bill>();
     public DbSet<BillDay> BillDays => Set<BillDay>();
@@ -24,6 +27,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // Foreign keys. Zone.AdminId is deliberately NOT one: zones and users point at
         // each other, and a two-way link makes inserting the first row impossible.
         b.Entity<AppUser>().HasOne<Zone>().WithMany().HasForeignKey(u => u.ZoneId);
+        b.Entity<AppUser>().HasIndex(u => u.Email).IsUnique();
+        b.Entity<AuthSession>().HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId);
+        b.Entity<AuthSession>().HasIndex(x => x.TokenHash).IsUnique();
+        b.Entity<PasswordResetToken>().HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId);
+        b.Entity<PasswordResetToken>().HasIndex(x => x.TokenHash).IsUnique();
 
         b.Entity<Meter>().HasOne<AppUser>().WithMany().HasForeignKey(m => m.OwnerId);
         b.Entity<Meter>().HasOne<Zone>().WithMany().HasForeignKey(m => m.ZoneId);

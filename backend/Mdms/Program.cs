@@ -1,5 +1,6 @@
 using Mdms.Data;
 using Mdms.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +11,10 @@ builder.Logging.AddConsole();
 
 builder.Services.AddControllers();
 builder.Services.AddSwaggerGen();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddAuthentication("Bearer")
+    .AddScheme<AuthenticationSchemeOptions, BearerTokenAuthenticationHandler>("Bearer", _ => { });
+builder.Services.AddAuthorization();
 builder.Services.AddProblemDetails(options =>
 {
     options.CustomizeProblemDetails = context =>
@@ -38,16 +43,17 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 
-    // Development only: create/upgrade the tables, then fill them from db.json if empty.
+    // Development only: create/upgrade the persistent PostgreSQL schema.
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
-    var dbJson = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", "..", "db.json"));
-    await DbSeeder.SeedAsync(db, dbJson, app.Logger);
+    await Phase2Initializer.InitializeAsync(db, app.Logger);
 }
 
 app.UseExceptionHandler();
 app.UseCors("Frontend");
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 
 app.MapGet("/health", async (AppDbContext db, ILogger<Program> logger, HttpContext context, CancellationToken cancellationToken) =>

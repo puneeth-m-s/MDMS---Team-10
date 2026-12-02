@@ -10,7 +10,7 @@ public class InvalidQueryException(string message) : Exception(message)
 {
 }
 
-/// <summary>The page object JSON Server 1.0 returns when you ask for _page / _per_page.</summary>
+/// <summary>Page envelope returned when the client requests _page and _per_page.</summary>
 public class PageEnvelope<T>
 {
     public int First { get; set; } = 1;
@@ -30,7 +30,7 @@ public class PagedResult<T>
 }
 
 /// <summary>
-/// Gives any table the URL options the frontend uses (JSON Server style):
+/// Gives each table the URL options used by the frontend:
 ///   ?_page=1&_per_page=8      paging, answered with { first, prev, next, last, pages, items, data }
 ///   ?_page=1&_limit=8         old-style paging, answered with a plain array
 ///   ?_sort=-month,id          sorting ("-" = descending; or use _sort=month&_order=desc)
