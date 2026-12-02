@@ -4,9 +4,10 @@ import { RouterProvider } from 'react-router-dom'
 import './index.css'
 import { router } from './app/routes'
 import { AuthProvider } from './shared/auth/AuthContext'
+import { LanguageProvider } from './shared/i18n/LanguageContext'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AuthProvider><RouterProvider router={router} /></AuthProvider>
+    <LanguageProvider><AuthProvider><RouterProvider router={router} /></AuthProvider></LanguageProvider>
   </StrictMode>,
 )

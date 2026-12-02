@@ -5,6 +5,7 @@ import { ServiceFeatureContext } from '../services/ServiceFeatureContext'
 import { useAuth } from '../auth/AuthContext'
 import { useApiList } from '../components/useApi'
 import { updateRecord } from '../../services/mutations'
+import { useLanguage } from '../i18n/LanguageContext'
 
 const roleNames: Record<UserRole, string> = { 'end-user': 'End-user', 'zone-admin': 'Zone admin', enterprise: 'Enterprise' }
 const menus: Record<UserRole, Array<{ label: string; path: string; icon: string }>> = {
@@ -37,8 +38,9 @@ export function AppLayout({ role }: { role: UserRole }) {
   const location = useLocation()
   const navigate = useNavigate()
   const { user, logout } = useAuth()
+  const { language, setLanguage, t } = useLanguage()
   const { data: notifications } = useApiList<NotificationRecord>('notifications', { userId: user?.id ?? '', _sort: '-createdAt', _limit: 6 })
-  const roleName = roleNames[role]
+  const roleName = t(roleNames[role])
   const profileName = user?.name ?? 'Account'
   const profileInitials = profileName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
   const unreadCount = notifications.filter((notification) => !notification.read).length
@@ -66,22 +68,22 @@ export function AppLayout({ role }: { role: UserRole }) {
     {sidebarOpen && <button className="sidebar-scrim" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />}
     <aside className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''}`}>
       <NavLink to={menus[role][0].path} className="brand"><span className="brand-mark">M</span><span>MDMS<small>METER DATA MANAGEMENT</small></span></NavLink>
-      <div className="sidebar-label">WORKSPACE</div>
-      <div className="role-chip"><span className="role-dot" />{roleName} workspace</div>
+      <div className="sidebar-label">{t('WORKSPACE')}</div>
+      <div className="role-chip"><span className="role-dot" />{roleName} {t('workspace')}</div>
       <nav className="side-nav" aria-label={`${roleName} navigation`}>
-        {menus[role].map((item) => <NavLink key={item.path} to={item.path} className={({ isActive }) => `nav-link ${isActive ? 'nav-active' : ''}`}><span className="nav-icon" aria-hidden="true">{item.icon}</span>{item.label}</NavLink>)}
+        {menus[role].map((item) => <NavLink key={item.path} to={item.path} className={({ isActive }) => `nav-link ${isActive ? 'nav-active' : ''}`}><span className="nav-icon" aria-hidden="true">{item.icon}</span>{t(item.label)}</NavLink>)}
       </nav>
       <div className="sidebar-bottom"><div className="sidebar-foot">MDMS <span>v2.0</span></div></div>
     </aside>
     <div className="main-column">
       <header className="topbar">
         <button type="button" className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setSidebarOpen(true)}>☰</button>
-        <div className="breadcrumb"><span>Workspace</span><b>/</b><strong>{menus[role].find((item) => location.pathname === item.path)?.label ?? (location.pathname === '/profile' ? 'Profile & Settings' : roleName)}</strong></div>
+        <div className="breadcrumb"><span>{t('Workspace')}</span><b>/</b><strong>{t(menus[role].find((item) => location.pathname === item.path)?.label ?? (location.pathname === '/profile' ? 'Profile & Settings' : roleNames[role]))}</strong></div>
         <div className="topbar-actions">
-          <label className="language-select"><span className="globe">◉</span><select aria-label="Language"><option>English</option><option>ಕನ್ನಡ</option><option>हिन्दी</option></select></label>
-          <div className="notification-wrap"><button type="button" className="icon-button notification-button" aria-label={`Notifications, ${unreadCount} unread`} aria-expanded={notificationOpen} onClick={() => setNotificationOpen(!notificationOpen)}><svg className="bell-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>{unreadCount > 0 && <i>{unreadCount}</i>}</button>{notificationOpen && <div className="notification-menu"><div className="notification-menu-head"><strong>Notifications</strong><button type="button" className="text-button" disabled={!unreadCount} onClick={() => void markAllRead()}>Mark all read</button></div>{notifications.length ? notifications.map((notification) => <button type="button" className={`notification-menu-item ${notification.read ? '' : 'is-unread'}`} key={notification.id} onClick={() => { void markRead(notification); navigate(goToAlerts) }}><strong>{notification.title}</strong><small>{notification.message}</small></button>) : <p className="notification-menu-empty">You’re all caught up.</p>}<button type="button" className="notification-menu-footer" onClick={() => navigate(goToAlerts)}>View all notifications</button></div>}</div>
+          <label className="language-select"><span className="globe">◉</span><select aria-label={t('Language')} value={language} onChange={(event) => setLanguage(event.target.value as 'en' | 'kn' | 'hi')}><option value="en">English</option><option value="kn">ಕನ್ನಡ</option><option value="hi">हिन्दी</option></select></label>
+          <div className="notification-wrap"><button type="button" className="icon-button notification-button" aria-label={`${t('Notifications')}, ${unreadCount} ${t('unread')}`} aria-expanded={notificationOpen} onClick={() => setNotificationOpen(!notificationOpen)}><svg className="bell-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>{unreadCount > 0 && <i>{unreadCount}</i>}</button>{notificationOpen && <div className="notification-menu"><div className="notification-menu-head"><strong>{t('Notifications')}</strong><button type="button" className="text-button" disabled={!unreadCount} onClick={() => void markAllRead()}>{t('Mark all read')}</button></div>{notifications.length ? notifications.map((notification) => <button type="button" className={`notification-menu-item ${notification.read ? '' : 'is-unread'}`} key={notification.id} onClick={() => { void markRead(notification); navigate(goToAlerts) }}><strong>{notification.title}</strong><small>{notification.message}</small></button>) : <p className="notification-menu-empty">{t('You’re all caught up.')}</p>}<button type="button" className="notification-menu-footer" onClick={() => navigate(goToAlerts)}>{t('View all notifications')}</button></div>}</div>
           <button type="button" className="theme-button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}><span>{theme === 'light' ? '◐' : '☀'}</span></button>
-          <div className="profile-wrap"><button type="button" className="profile-trigger" aria-expanded={profileOpen} onClick={() => setProfileOpen(!profileOpen)}><span className="avatar">{profileInitials}</span><span className="profile-name">{profileName}<small>{roleName}</small></span><span className="chevron">⌄</span></button>{profileOpen && <div className="profile-menu"><button type="button" onClick={() => navigate('/profile')}>Profile & Settings</button><button type="button" onClick={() => { logout(); navigate('/login', { replace: true }) }}>Log out</button></div>}</div>
+          <div className="profile-wrap"><button type="button" className="profile-trigger" aria-expanded={profileOpen} onClick={() => setProfileOpen(!profileOpen)}><span className="avatar">{profileInitials}</span><span className="profile-name">{profileName}<small>{roleName}</small></span><span className="chevron">⌄</span></button>{profileOpen && <div className="profile-menu"><button type="button" onClick={() => navigate('/profile')}>{t('Profile & Settings')}</button><button type="button" onClick={() => { logout(); navigate('/login', { replace: true }) }}>{t('Log out')}</button></div>}</div>
         </div>
       </header>
       <main className="page-content"><Outlet /></main>
