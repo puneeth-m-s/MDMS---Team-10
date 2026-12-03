@@ -1,39 +1,138 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useRouteError } from 'react-router-dom'
 import { EmptyState, PasswordInput, TextInput, Toggle, Toast, Tabs, Loader } from '../components/ui'
-import { useApiRecord } from '../components/useApi'
-import type { UserRecord, UserRole } from '../types'
+import type { UserRole } from '../types'
 import { useAuth } from '../../features/auth/services/AuthContext'
-
-const demoUser: Record<UserRole, string> = { 'end-user': 'customer-001', 'zone-admin': 'admin-mangalore', enterprise: 'enterprise-admin' }
+import { ApiError } from '../../services/meterApi'
+import { changePassword, getProfile, saveNotifications, saveProfile, type Profile } from '../../services/profileApi'
 
 export function ProfilePage() {
-  const role = (window.localStorage.getItem('mdms-role') as UserRole | null) ?? 'end-user'
-  const userId = window.localStorage.getItem('mdms-user-id') || demoUser[role]
-  const { data, loading, error: loadError } = useApiRecord<UserRecord>('users', userId)
+  const { updateUser } = useAuth()
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [tab, setTab] = useState('Profile')
-  const [name, setName] = useState<string | null>(null)
-  const [email, setEmail] = useState<string | null>(null)
-  const [phone, setPhone] = useState<string | null>(null)
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
   const [current, setCurrent] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
-  const [emailAlerts, setEmailAlerts] = useState(true)
+  const [emailAlerts, setEmailAlerts] = useState(false)
   const [smsAlerts, setSmsAlerts] = useState(false)
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
-  const [toast, setToast] = useState(false)
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (tab === 'Profile' && !(name ?? data?.name ?? '').trim()) { setError('Full name is required.'); return }
-    if (tab === 'Profile' && !/^\S+@\S+\.\S+$/.test(email ?? data?.email ?? '')) { setError('Enter a valid email address.'); return }
-    if (tab === 'Profile' && !(phone ?? data?.phone ?? '').trim()) { setError('Phone number is required.'); return }
-    if (tab === 'Security' && (!current || !/^(?=.*[A-Z])(?=.*\d).{8,}$/.test(password) || password !== confirm)) { setError('Enter the current password, meet the password rules and confirm the match.'); return }
-    setError('')
-    setMessage('Form checks passed. Profile changes are not saved in Phase 1.')
-    setToast(true)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [formError, setFormError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [toast, setToast] = useState<{ message: string; tone: 'success' | 'error' } | null>(null)
+  const closeToast = useCallback(() => setToast(null), [])
+
+  useEffect(() => {
+    let cancelled = false
+    getProfile()
+      .then((p) => {
+        if (cancelled) return
+        setProfile(p); setName(p.name); setPhone(p.phone ?? ''); setEmailAlerts(p.emailEnabled); setSmsAlerts(p.smsEnabled)
+      })
+      .catch((e) => { if (!cancelled) setLoadError(e instanceof ApiError ? e.message : 'Could not load your profile.') })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [])
+
+  const fail = (error: unknown) => {
+    if (error instanceof ApiError) {
+      setErrors(error.fieldErrors)
+      setFormError(Object.keys(error.fieldErrors).length > 0 ? '' : error.message)
+    } else {
+      setFormError('Something went wrong. Please try again.')
+    }
   }
-  return <div className="profile-page"><div className="page-header"><div><p className="eyebrow">YOUR ACCOUNT</p><h1>Profile & Settings</h1><p className="page-subtitle">Manage your account details and preferences.</p></div></div><div className="content-card profile-content"><Tabs items={['Profile', 'Security', 'Notifications']} active={tab} onChange={(value) => { setTab(value); setError(''); setMessage('') }} />{loading ? <Loader /> : loadError || !data ? <EmptyState title="Profile unavailable" message={loadError || 'Profile data is unavailable.'} /> : tab === 'Profile' ? <form className="form-grid" onSubmit={submit} noValidate><TextInput label="Full name" value={name ?? data.name} onChange={setName} error={error.startsWith('Full name') ? error : undefined} /><TextInput label="Email address" value={email ?? data.email} onChange={setEmail} type="email" error={error.startsWith('Enter a valid email') ? error : undefined} /><TextInput label="Phone number" value={phone ?? data.phone} onChange={setPhone} error={error.startsWith('Phone number') ? error : undefined} /><div className="form-actions"><button className="button button-primary" type="submit">Save changes</button></div></form> : tab === 'Security' ? <form className="form-grid" onSubmit={submit} noValidate><PasswordInput label="Current password" value={current} onChange={setCurrent} error={error || undefined} /><PasswordInput label="New password" value={password} onChange={setPassword} hint="At least 8 characters, one uppercase letter and one number." /><PasswordInput label="Confirm new password" value={confirm} onChange={setConfirm} /><div className="form-actions"><button className="button button-primary" type="submit">Update password</button></div></form> : <form onSubmit={submit}><div className="settings-block"><h3>How should we reach you?</h3><p>These preferences are shown for Phase 1; they are not saved.</p><Toggle label="Email notifications" checked={emailAlerts} onChange={setEmailAlerts} /><Toggle label="SMS notifications" checked={smsAlerts} onChange={setSmsAlerts} /></div><div className="form-actions"><button className="button button-primary" type="submit">Save preferences</button></div></form>}{message && <p className="inline-notice">{message}</p>}</div>{toast && <Toast onClose={() => setToast(false)}>Preferences are not saved in this phase.</Toast>}</div>
+
+  const run = async (validate: () => Record<string, string>, action: () => Promise<void>) => {
+    const next = validate()
+    setErrors(next)
+    setFormError('')
+    if (Object.keys(next).length > 0) return
+    setSaving(true)
+    try { await action() } catch (error) { fail(error) } finally { setSaving(false) }
+  }
+
+  const submitDetails = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    void run(
+      () => {
+        const next: Record<string, string> = {}
+        if (name.trim().length < 2) next.name = 'Enter your full name (at least 2 characters).'
+        if (!/^\+?[0-9 -]{10,15}$/.test(phone.trim())) next.phone = 'Enter a valid phone number (10 to 15 digits).'
+        return next
+      },
+      async () => {
+        const saved = await saveProfile({ name: name.trim(), phone: phone.trim() })
+        setProfile(saved); setName(saved.name); setPhone(saved.phone ?? '')
+        updateUser({ name: saved.name })
+        setToast({ message: 'Profile updated.', tone: 'success' })
+      },
+    )
+  }
+
+  const submitPassword = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    void run(
+      () => {
+        const next: Record<string, string> = {}
+        if (!current) next.currentPassword = 'Enter your current password.'
+        if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(password)) next.newPassword = 'Use at least 8 characters with an upper-case letter, a lower-case letter and a number.'
+        if (password !== confirm) next.confirm = 'The two passwords do not match.'
+        return next
+      },
+      async () => {
+        await changePassword({ currentPassword: current, newPassword: password })
+        setCurrent(''); setPassword(''); setConfirm('')
+        setToast({ message: 'Password changed.', tone: 'success' })
+      },
+    )
+  }
+
+  const submitPrefs = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    void run(
+      () => ({}),
+      async () => {
+        const saved = await saveNotifications({ emailEnabled: emailAlerts, smsEnabled: smsAlerts })
+        setProfile(saved)
+        setToast({ message: 'Notification preferences saved.', tone: 'success' })
+      },
+    )
+  }
+
+  const actions = (label: string) => <div className="form-actions"><button className="button button-primary" type="submit" disabled={saving}>{saving ? 'Saving…' : label}</button></div>
+  const formMessage = formError && <p className="field-error form-span" role="alert">{formError}</p>
+
+  return <div className="profile-page">
+    <div className="page-header"><div><p className="eyebrow">YOUR ACCOUNT</p><h1>Profile & Settings</h1><p className="page-subtitle">Manage your account details and preferences.</p></div></div>
+    <div className="content-card profile-content">
+      <Tabs items={['Profile', 'Security', 'Notifications']} active={tab} onChange={(value) => { setTab(value); setErrors({}); setFormError('') }} />
+      {loading ? <Loader />
+        : loadError || !profile ? <EmptyState title="Profile unavailable" message={loadError || 'Profile data is unavailable.'} />
+        : tab === 'Profile' ? <form className="form-grid" onSubmit={submitDetails} noValidate>
+            <p className="page-subtitle form-span">Signed in as {profile.email}. Your email is your login, so it can’t be changed here.</p>
+            <TextInput label="Full name" value={name} onChange={setName} error={errors.name} />
+            <TextInput label="Phone number" value={phone} onChange={setPhone} error={errors.phone} />
+            {formMessage}{actions('Save changes')}
+          </form>
+        : tab === 'Security' ? <form className="form-grid" onSubmit={submitPassword} noValidate>
+            <PasswordInput label="Current password" value={current} onChange={setCurrent} error={errors.currentPassword} />
+            <PasswordInput label="New password" value={password} onChange={setPassword} hint="At least 8 characters, with an upper-case letter, a lower-case letter and a number." error={errors.newPassword} />
+            <PasswordInput label="Confirm new password" value={confirm} onChange={setConfirm} error={errors.confirm} />
+            {formMessage}{actions('Update password')}
+          </form>
+        : <form onSubmit={submitPrefs}>
+            <div className="settings-block"><h3>How should we reach you?</h3><p>Choose how you want to receive alerts.</p>
+              <Toggle label="Email notifications" checked={emailAlerts} onChange={setEmailAlerts} />
+              <Toggle label="SMS notifications" checked={smsAlerts} onChange={setSmsAlerts} /></div>
+            {formMessage}{actions('Save preferences')}
+          </form>}
+    </div>
+    {toast && <Toast tone={toast.tone} onClose={closeToast}>{toast.message}</Toast>}
+  </div>
 }
 
 function UtilityFrame({ code, title, message, actions }: { code: string; title: string; message: string; actions: ReactNode }) {

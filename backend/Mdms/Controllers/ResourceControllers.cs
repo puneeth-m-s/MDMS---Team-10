@@ -112,12 +112,12 @@ public class AlertsController(AppDbContext db) : ResourceController<Alert>(db)
 }
 
 // Notifications are personal: every role sees only its own, even the Enterprise.
-[Route("notifications")]
-public class NotificationsController(AppDbContext db) : ResourceController<AppNotification>(db)
-{
-    protected override IQueryable<AppNotification> Scope(IQueryable<AppNotification> q, CurrentUser me) =>
-        q.Where(n => n.UserId == me.Id);
-}
+// [Route("notifications")]
+// public class NotificationsController(AppDbContext db) : ResourceController<AppNotification>(db)
+// {
+//     protected override IQueryable<AppNotification> Scope(IQueryable<AppNotification> q, CurrentUser me) =>
+//         q.Where(n => n.UserId == me.Id);
+// }
 
 [Authorize(Roles = Roles.Enterprise)] // anyone else gets 403 Forbidden
 [Route("auditLogs")]
@@ -126,21 +126,21 @@ public class AuditLogsController(AppDbContext db) : ResourceController<AuditLog>
     protected override IQueryable<AuditLog> Scope(IQueryable<AuditLog> q, CurrentUser me) => q;
 }
 
-[Route("zoneSettings")]
-public class ZoneSettingsController(AppDbContext db) : ResourceController<ZoneSettings>(db)
-{
-    protected override IQueryable<ZoneSettings> Scope(IQueryable<ZoneSettings> q, CurrentUser me) => me.Role switch
-    {
-        Roles.Enterprise => q,
-        Roles.ZoneAdmin => q.Where(s => s.ZoneId == me.ZoneKey),
-        _ => q.Where(_ => false),
-    };
-}
+// [Route("zoneSettings")]
+// public class ZoneSettingsController(AppDbContext db) : ResourceController<ZoneSettings>(db)
+// {
+//     protected override IQueryable<ZoneSettings> Scope(IQueryable<ZoneSettings> q, CurrentUser me) => me.Role switch
+//     {
+//         Roles.Enterprise => q,
+//         Roles.ZoneAdmin => q.Where(s => s.ZoneId == me.ZoneKey),
+//         _ => q.Where(_ => false),
+//     };
+// }
 
 // Every logged-in role may read the organisation settings (the auto-logout timer, language, currency).
 // Only the Enterprise will be allowed to change them, in 3.4.
-[Route("enterpriseSettings")]
-public class EnterpriseSettingsController(AppDbContext db) : ResourceController<EnterpriseSettings>(db)
-{
-    protected override IQueryable<EnterpriseSettings> Scope(IQueryable<EnterpriseSettings> q, CurrentUser me) => q;
-}
+// [Route("enterpriseSettings")]
+// public class EnterpriseSettingsController(AppDbContext db) : ResourceController<EnterpriseSettings>(db)
+// {
+//     protected override IQueryable<EnterpriseSettings> Scope(IQueryable<EnterpriseSettings> q, CurrentUser me) => q;
+// }

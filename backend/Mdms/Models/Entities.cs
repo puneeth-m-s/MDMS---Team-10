@@ -34,8 +34,12 @@ public class AppUser
 
     // Never sent to the browser.
     [JsonIgnore] public string PasswordHash { get; set; } = "";
+    [JsonIgnore] public string? ResetTokenHash { get; set; }
+[JsonIgnore] public DateTime? ResetTokenExpiresAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? DeactivatedAt { get; set; }  // empty while active
+    public bool EmailNotifications { get; set; } = true;
+public bool SmsNotifications { get; set; }
 }
 
 public class Meter

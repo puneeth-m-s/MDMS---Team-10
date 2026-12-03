@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import type { UserRole } from '../types'
 import { ServiceFeatureContext } from '../services/ServiceFeatureContext'
 import { useAuth } from '../../features/auth/services/AuthContext'
-
+import { NotificationBell } from '../components/NotificationBell'
 
 const roleNames: Record<UserRole, string> = { 'end-user': 'End-user', 'zone-admin': 'Zone admin', enterprise: 'Enterprise' }
 const menus: Record<UserRole, Array<{ label: string; path: string; icon: string }>> = {
@@ -67,7 +67,8 @@ const profileName = user?.name || window.localStorage.getItem('mdms-user-name') 
         <div className="breadcrumb"><span>Workspace</span><b>/</b><strong>{menus[role].find((item) => location.pathname === item.path)?.label ?? (location.pathname === '/profile' ? 'Profile & Settings' : roleName)}</strong></div>
         <div className="topbar-actions">
           <label className="language-select"><span className="globe">◎</span><select aria-label="Language"><option>English</option><option>ಕನ್ನಡ</option><option>हिन्दी</option></select></label>
-          <button type="button" className="icon-button notification-button" aria-label="Notifications, 3 unread" onClick={() => navigate(role === 'end-user' ? '/user/alerts' : role === 'zone-admin' ? '/zone/alerts' : '/enterprise/alerts')}><svg className="bell-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg><i>3</i></button>
+          {/* <button type="button" className="icon-button notification-button" aria-label="Notifications, 3 unread" onClick={() => navigate(role === 'end-user' ? '/user/alerts' : role === 'zone-admin' ? '/zone/alerts' : '/enterprise/alerts')}><svg className="bell-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg><i>3</i></button> */}
+          <NotificationBell role={role} />
           <button type="button" className="theme-button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}><span>{theme === 'light' ? '☾' : '☀'}</span></button>
           {/* <div className="profile-wrap"><button type="button" className="profile-trigger" aria-expanded={profileOpen} onClick={() => setProfileOpen(!profileOpen)}><span className="avatar">{profileInitials}</span><span className="profile-name">{profileName}<small>{roleName}</small></span><span className="chevron">⌄</span></button>{profileOpen && <div className="profile-menu"><button onClick={() => navigate('/profile')}>Profile</button><button onClick={() => navigate('/profile')}>Settings</button><button onClick={() => { window.localStorage.removeItem('mdms-user-id'); window.localStorage.removeItem('mdms-user-email'); window.localStorage.removeItem('mdms-user-name'); window.localStorage.removeItem('mdms-role'); navigate('/login') }}>Log out</button></div>}</div> */}
           <div className="profile-wrap"><button type="button" className="profile-trigger" aria-expanded={profileOpen} onClick={() => setProfileOpen(!profileOpen)}><span className="avatar">{profileInitials}</span><span className="profile-name">{profileName}<small>{roleName}</small></span><span className="chevron">⌄</span></button>{profileOpen && <div className="profile-menu"><button onClick={() => navigate('/profile')}>Profile</button><button onClick={() => navigate('/profile')}>Settings</button><button onClick={() => { logout(); navigate('/login', { replace: true }) }}>Log out</button></div>}</div>

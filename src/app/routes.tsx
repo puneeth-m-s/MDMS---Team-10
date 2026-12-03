@@ -3,10 +3,11 @@ import { createBrowserRouter, Navigate } from 'react-router-dom'
 import App from '../App'
 import { AppLayout } from '../shared/layout/AppLayout'
 import { Loader } from '../shared/components/ui'
-import type { UserRole } from '../shared/types'
+// import type { UserRole } from '../shared/types'
 import { AuthProvider } from '../features/auth/services/AuthProvider'
 import { ProtectedRoute } from '../features/auth/components/ProtectedRoute'
 import { useAuth } from '../features/auth/services/AuthContext'
+
 // ...
 const LoginPage = lazy(() => import('../features/auth/pages/AuthPages').then((module) => ({ default: module.LoginPage })))
 const ForgotPasswordPage = lazy(() => import('../features/auth/pages/AuthPages').then((module) => ({ default: module.ForgotPasswordPage })))
@@ -61,7 +62,8 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="/login" replace /> },
       { path: 'login', element: lazyElement(LoginPage) },
       { path: 'forgot-password', element: lazyElement(ForgotPasswordPage) },
-      { path: 'reset-password/:token', element: lazyElement(ResetPasswordPage) },
+      // { path: 'reset-password/:token', element: lazyElement(ResetPasswordPage) },
+      { path: 'reset-password', element: lazyElement(ResetPasswordPage) },
       { path: 'maintenance', element: lazyElement(MaintenancePage) },
       { path: 'access-denied', element: lazyElement(AccessDeniedPage) },
       { element: <ProtectedRoute />, children: [

@@ -10,7 +10,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Mdms.Controllers;
 
 public record UserInput(string? Name, string? Email, string? Phone);
-
+public record CustomerImportRow(string? Name, string? Email, string? Phone);
+public record CustomerImportInput(List<CustomerImportRow>? Rows);
 [Route("users")]
 public partial class UsersController(AppDbContext db, AuditService audit, IEmailSender mail, IConfiguration config)
     : ResourceController<AppUser>(db)
@@ -87,7 +88,9 @@ public partial class UsersController(AppDbContext db, AuditService audit, IEmail
         // Meters keep a copy of the owner's name.
         var ownerMeters = await Db.Meters.Where(m => m.OwnerId == user.Id).ToListAsync();
         foreach (var meter in ownerMeters) meter.OwnerName = user.Name;
-
+        // A zone keeps a copy of its admin's name.
+        if (user.Role == Roles.ZoneAdmin)
+            foreach (var zone in await Db.Zones.Where(z => z.AdminId == user.Id).ToListAsync()) zone.AdminName = user.Name;
         // audit.Record(User, "User updated", user.Id);
         audit.Record(User, "User updated", Label(user));
         await Db.SaveChangesAsync();
@@ -148,6 +151,107 @@ public partial class UsersController(AppDbContext db, AuditService audit, IEmail
         return Ok(new { user.Id, user.Status, metersDeactivated = affectedMeters });
     }
 
+        private sealed record CheckedCustomer(int Row, Dictionary<string, string> Errors, UserInput Input);
+
+    // POST /users/import/validate   { rows: [{ name, email, phone }] }
+    [HttpPost("import/validate")]
+    [Authorize(Roles = Roles.ZoneAdmin)]
+    public async Task<IActionResult> ImportValidate(CustomerImportInput input)
+    {
+        var zone = Me.ZoneId is null ? null : await Db.Zones.FindAsync(Me.ZoneId);
+        if (zone is null) return Forbid();
+
+        var (rows, problem) = await CheckImportAsync(input, zone);
+        if (problem is not null) return BadRequest(new { code = "VALIDATION", message = problem });
+
+        return Ok(new
+        {
+            total = rows.Count,
+            valid = rows.Count(r => r.Errors.Count == 0),
+            invalid = rows.Count(r => r.Errors.Count > 0),
+            rows = rows.Select(r => new { row = r.Row, ok = r.Errors.Count == 0, errors = r.Errors }),
+        });
+    }
+
+    // POST /users/import   (same body). Checks again, creates the valid customers and emails their logins.
+    [HttpPost("import")]
+    [Authorize(Roles = Roles.ZoneAdmin)]
+    public async Task<IActionResult> Import(CustomerImportInput input)
+    {
+        var zone = Me.ZoneId is null ? null : await Db.Zones.FindAsync(Me.ZoneId);
+        if (zone is null) return Forbid();
+
+        var (rows, problem) = await CheckImportAsync(input, zone);
+        if (problem is not null) return BadRequest(new { code = "VALIDATION", message = problem });
+
+        var valid = rows.Where(r => r.Errors.Count == 0).ToList();
+        if (valid.Count == 0) return BadRequest(new { code = "VALIDATION", message = "There are no valid rows to import." });
+
+        var existingIds = await Db.Users.Where(u => u.Id.StartsWith("customer-")).Select(u => u.Id).ToListAsync();
+        var max = existingIds.Select(id => int.TryParse(id["customer-".Length..], out var n) ? n : 0).DefaultIfEmpty(0).Max();
+
+        var created = new List<(AppUser User, string Password)>();
+        foreach (var row in valid)
+        {
+            var password = Credentials.NewPassword();
+            var user = new AppUser
+            {
+                Id = $"customer-{++max:D3}",
+                Name = row.Input.Name!.Trim(),
+                Email = row.Input.Email!.Trim().ToLowerInvariant(),
+                Phone = row.Input.Phone!.Trim(),
+                Role = Roles.EndUser,
+                ZoneId = zone.Id,
+                Status = "Active",
+                JoinedAt = DateOnly.FromDateTime(DateTime.UtcNow),
+                MeterCount = 0,
+                CreatedAt = DateTime.UtcNow,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
+            };
+            Db.Users.Add(user);
+            audit.Record(User, "Customer created", Label(user));
+            created.Add((user, password));
+        }
+        audit.Record(User, "Customers imported from CSV", $"{created.Count} customers");
+        await Db.SaveChangesAsync();
+
+        // The customers exist even if the mail server is down; failures are written to the audit log.
+        var loginUrl = (config["App:FrontendUrl"] ?? "http://localhost:5173") + "/login";
+        var emailsFailed = 0;
+        foreach (var (user, password) in created)
+        {
+            var sent = await mail.SendAsync(user.Email, "Your MDMS account", Credentials.WelcomeBody(user.Name, user.Email, password, loginUrl));
+            audit.Record(User, "Credentials email sent", Label(user), sent ? "Success" : "Failed");
+            if (!sent) emailsFailed++;
+        }
+        await Db.SaveChangesAsync();
+
+        return Ok(new { created = created.Count, skipped = rows.Count - created.Count, emailsFailed });
+    }
+
+    private async Task<(List<CheckedCustomer> Rows, string? Problem)> CheckImportAsync(CustomerImportInput input, Zone zone)
+    {
+        var rows = input.Rows ?? [];
+        if (rows.Count == 0) return ([], "The file has no data rows.");
+        if (rows.Count > 100) return ([], "Import 100 customers or fewer at a time.");
+        if (!IsActive(zone.Status)) return ([], "Your zone is deactivated, so customers cannot be added.");
+
+        var seen = new HashSet<string>();
+        var results = new List<CheckedCustomer>();
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var userInput = new UserInput(rows[i].Name, rows[i].Email, rows[i].Phone);
+            var errors = await ValidateAsync(userInput, excludeId: null);   // the same rules as the Add customer form
+
+            var email = (rows[i].Email ?? "").Trim().ToLowerInvariant();
+            if (email.Length > 0 && !seen.Add(email) && !errors.ContainsKey("email"))
+                errors["email"] = "This email appears more than once in the file.";
+
+            results.Add(new CheckedCustomer(i + 1, errors, userInput));
+        }
+        return (results, null);
+    }
+
     /* ---------------- helpers ---------------- */
 
     private static bool IsActive(string status) => status.Equals("Active", StringComparison.OrdinalIgnoreCase);
@@ -157,6 +261,16 @@ public partial class UsersController(AppDbContext db, AuditService audit, IEmail
         BadRequest(new { code = "VALIDATION", message = "Please correct the highlighted fields.", errors });
 
     // The Enterprise can manage any user; a zone admin only the customers of their own zone.
+    // private async Task<AppUser?> FindManageableAsync(string id)
+    // {
+    //     var user = await Scope(Db.Users, Me).FirstOrDefaultAsync(u => u.Id == id);
+    //     if (user is null) return null;
+    //     // if (Me.Role == Roles.ZoneAdmin && user.Role != Roles.EndUser) return null;
+    //     if (user.Role == Roles.ZoneAdmin)
+    //         foreach (var zone in await Db.Zones.Where(z => z.AdminId == user.Id).ToListAsync()) zone.AdminName = user.Name;
+    //     return user;
+    // }
+    // The Enterprise can manage any user; a zone admin only the customers of their own zone.
     private async Task<AppUser?> FindManageableAsync(string id)
     {
         var user = await Scope(Db.Users, Me).FirstOrDefaultAsync(u => u.Id == id);
@@ -164,7 +278,6 @@ public partial class UsersController(AppDbContext db, AuditService audit, IEmail
         if (Me.Role == Roles.ZoneAdmin && user.Role != Roles.EndUser) return null;
         return user;
     }
-
     private async Task<Dictionary<string, string>> ValidateAsync(UserInput input, string? excludeId)
     {
         var errors = new Dictionary<string, string>();

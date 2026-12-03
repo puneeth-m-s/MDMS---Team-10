@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import { PasswordInput, TextInput, Toast } from '../../../shared/components/ui'
-// import { getList } from '../../../services/dataService'          // delete
-// import type { UserRecord, UserRole } from '../../../shared/types' 
-import type { UserRole } from '../../../shared/types' 
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { LoginError,useAuth } from '../services/AuthContext'
+import type { UserRole } from '../../../shared/types'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { LoginError, useAuth } from '../services/AuthContext'
+import { ApiError } from '../../../services/meterApi'
+import { forgotPassword, resetPassword } from '../../../services/authApi'
 
 function AuthBrand() {
   return <div className="auth-brand"><span className="brand-mark">M</span><span>MDMS</span></div>
@@ -60,23 +60,74 @@ export function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
   const [sent, setSent] = useState(false)
-  const [toast, setToast] = useState(false)
-  const valid = /^\S+@\S+\.\S+$/.test(email)
-  const send = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); if (!valid) { setError('Enter a valid email address.'); return } setError(''); setSent(true) }
-  return <div className="auth-page"><div className="auth-wrap"><AuthBrand /><section className="auth-card">{sent ? <div className="check-email"><div className="email-mark">✉</div><p className="eyebrow">ACCOUNT RECOVERY</p><h1>Check your email</h1><p>If an account exists for <strong>{email}</strong>, a reset link would arrive there. Email delivery is not connected in Phase 1.</p><Link className="button button-primary" to="/reset-password/demo-token">Continue to reset password</Link><button className="button button-secondary resend-button" type="button" onClick={() => setToast(true)}>Resend reset link</button><div className="auth-foot"><Link className="text-button" to="/login">← Back to Login</Link></div></div> : <><p className="eyebrow">ACCOUNT RECOVERY</p><h1>Forgot password?</h1><p>Enter the email address associated with your account.</p><form className="auth-form" onSubmit={send} noValidate><TextInput label="Email address" value={email} onChange={setEmail} type="email" placeholder="you@example.com" autoComplete="email" error={error} /><button type="submit" className="button button-primary">Send reset link</button></form><div className="auth-foot"><Link className="text-button" to="/login">← Back to Login</Link></div></>}</section>{toast && <Toast onClose={() => setToast(false)}>Reset email is not sent in Phase 1.</Toast>}</div></div>
+  const [sending, setSending] = useState(false)
+  const [toast, setToast] = useState('')
+  const closeToast = useCallback(() => setToast(''), [])
+
+  const request = async (resend: boolean) => {
+    setSending(true)
+    setError('')
+    try {
+      await forgotPassword(email.trim())
+      if (resend) setToast('If that email is registered, a new link has been sent.')
+      else setSent(true)
+    } catch (e) {
+      const message = e instanceof ApiError ? e.message : 'Something went wrong. Please try again.'
+      if (resend) setToast(message)
+      else setError(message)
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const send = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setError('Enter a valid email address.'); return }
+    void request(false)
+  }
+
+  return <div className="auth-page"><div className="auth-wrap"><AuthBrand /><section className="auth-card">{sent
+    ? <div className="check-email"><div className="email-mark">✉</div><p className="eyebrow">ACCOUNT RECOVERY</p><h1>Check your email</h1><p>If an account exists for <strong>{email}</strong>, a reset link is on its way. The link works once and expires in 30 minutes.</p><button className="button button-secondary resend-button" type="button" disabled={sending} onClick={() => void request(true)}>{sending ? 'Sending…' : 'Resend reset link'}</button><div className="auth-foot"><Link className="text-button" to="/login">← Back to Login</Link></div></div>
+    : <><p className="eyebrow">ACCOUNT RECOVERY</p><h1>Forgot password?</h1><p>Enter the email address associated with your account.</p><form className="auth-form" onSubmit={send} noValidate><TextInput label="Email address" value={email} onChange={setEmail} type="email" placeholder="you@example.com" autoComplete="email" error={error} /><button type="submit" className="button button-primary" disabled={sending}>{sending ? 'Sending…' : 'Send reset link'}</button></form><div className="auth-foot"><Link className="text-button" to="/login">← Back to Login</Link></div></>}</section>{toast && <Toast onClose={closeToast}>{toast}</Toast>}</div></div>
 }
 
 export function ResetPasswordPage() {
-  const { token } = useParams()
+  const [params] = useSearchParams()
+  const token = params.get('token') ?? ''
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [errors, setErrors] = useState<{ password?: string; confirm?: string }>({})
+  const [formError, setFormError] = useState('')
+  const [invalid, setInvalid] = useState(!token)
   const [updated, setUpdated] = useState(false)
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const [saving, setSaving] = useState(false)
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const next = { password: !/^(?=.*[A-Z])(?=.*\d).{8,}$/.test(password) ? 'Use at least 8 characters, including an uppercase letter and a number.' : '', confirm: confirm !== password ? 'Passwords do not match.' : '' }
+    const next = {
+      password: !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(password) ? 'Use at least 8 characters with an upper-case letter, a lower-case letter and a number.' : '',
+      confirm: confirm !== password ? 'Passwords do not match.' : '',
+    }
     setErrors(next)
-    if (!next.password && !next.confirm) setUpdated(true)
+    setFormError('')
+    if (next.password || next.confirm) return
+
+    setSaving(true)
+    try {
+      await resetPassword(token, password)
+      setUpdated(true)
+    } catch (e) {
+      if (e instanceof ApiError && e.fieldErrors.newPassword) setErrors({ password: e.fieldErrors.newPassword })
+      else if (e instanceof ApiError && e.message.toLowerCase().includes('expired')) setInvalid(true)
+      else setFormError(e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
+    } finally {
+      setSaving(false)
+    }
   }
-  return <div className="auth-page"><div className="auth-wrap"><AuthBrand /><section className="auth-card">{updated ? <div className="check-email"><div className="email-mark">✓</div><p className="eyebrow">PASSWORD UPDATED</p><h1>You’re all set</h1><p>Your password passed the form checks. Passwords are not saved or changed in Phase 1.</p><Link className="button button-primary" to="/login">Continue to Login</Link></div> : <><p className="eyebrow">RESET PASSWORD</p><h1>Choose a new password</h1><p>Reset token: <code>{token ?? 'missing'}</code></p><form className="auth-form" onSubmit={submit} noValidate><PasswordInput label="New password" value={password} onChange={setPassword} hint="At least 8 characters, one uppercase letter and one number." error={errors.password} /><PasswordInput label="Confirm new password" value={confirm} onChange={setConfirm} error={errors.confirm} /><button type="submit" className="button button-primary">Update password</button></form></>}</section></div></div>
+
+  return <div className="auth-page"><div className="auth-wrap"><AuthBrand /><section className="auth-card">{invalid
+    ? <div className="check-email"><div className="email-mark">!</div><p className="eyebrow">LINK PROBLEM</p><h1>This link isn’t valid</h1><p>It may have expired (links last 30 minutes) or already been used.</p><Link className="button button-primary" to="/forgot-password">Request a new link</Link><div className="auth-foot"><Link className="text-button" to="/login">← Back to Login</Link></div></div>
+    : updated
+      ? <div className="check-email"><div className="email-mark">✓</div><p className="eyebrow">PASSWORD UPDATED</p><h1>You’re all set</h1><p>Your password has been changed. You can sign in with it now.</p><Link className="button button-primary" to="/login">Continue to Login</Link></div>
+      : <><p className="eyebrow">RESET PASSWORD</p><h1>Choose a new password</h1><form className="auth-form" onSubmit={submit} noValidate><PasswordInput label="New password" value={password} onChange={setPassword} hint="At least 8 characters, with an upper-case letter, a lower-case letter and a number." error={errors.password} /><PasswordInput label="Confirm new password" value={confirm} onChange={setConfirm} error={errors.confirm} />{formError && <p className="field-error">{formError}</p>}<button type="submit" className="button button-primary" disabled={saving}>{saving ? 'Updating…' : 'Update password'}</button></form></>}</section></div></div>
 }

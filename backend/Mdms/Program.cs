@@ -58,7 +58,7 @@ if (app.Environment.IsDevelopment())
 
     var jsonPath = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", "..", "db.json"));
     await DbSeeder.SeedAsync(db, jsonPath, app.Logger);
-
+ await HourlyTopUp.RunAsync(db, app.Logger);
     // Dev only: users without a password get "Mdms@123" (hashed) and a createdAt date.
     var needPassword = await db.Users.Where(u => u.PasswordHash == "").ToListAsync();
     if (needPassword.Count > 0)

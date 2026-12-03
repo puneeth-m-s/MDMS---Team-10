@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { isAxiosError } from 'axios'
 import { http } from '../../../services/http'
-import { clearSession, readSession, writeSession, type Session, type SessionUser } from '../../../services/session'
+// import { clearSession, readSession, writeSession, type Session, type SessionUser } from '../../../services/session'
 import { AuthContext, LoginError } from './AuthContext'
+import { clearSession, readSession, updateSessionUser, writeSession, type Session, type SessionUser } from '../../../services/session'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(() => readSession()?.user ?? null)
@@ -43,7 +44,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearSession()
     setUser(null)
   }, [])
+  const updateUser = useCallback((changes: Partial<SessionUser>) => {
+  if (!user) return
+  const next = { ...user, ...changes }
+  updateSessionUser(next)
+  setUser(next)
+}, [user])
 
-  const value = useMemo(() => ({ user, loading, login, logout }), [user, loading, login, logout])
+  // const value = useMemo(() => ({ user, loading, login, logout }), [user, loading, login, logout])
+  const value = useMemo(() => ({ user, loading, login, logout, updateUser }), [user, loading, login, logout, updateUser])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

@@ -182,3 +182,30 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .auth-page:has(.auth-options) .role-switcher p{font-size:0}
 .auth-page:has(.auth-options) .role-switcher p::after{content:'Choose a workspace to continue';font-size:11px}
 @media(max-width:560px){.auth-page:has(.auth-options){padding:18px 14px}.auth-page:has(.auth-options) .auth-wrap{padding:28px 25px 0}.auth-page:has(.auth-options) .role-switcher{margin-right:-25px;margin-left:-25px;padding:17px 15px 20px}.auth-page:has(.auth-options) .auth-card h1{font-size:22px}}
+.notification-wrap { position: relative; }
+.notification-panel { width: 340px; max-width: 90vw; padding: 0; right: 0; max-height: 70vh; overflow-y: auto; }
+.notification-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid rgba(128, 128, 128, 0.25); }
+.notification-head button { width: auto; padding: 4px 8px; font-size: 0.8rem; }
+.notification-item { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; padding: 10px 14px; border-bottom: 1px solid rgba(128, 128, 128, 0.15); }
+.notification-unread { background: rgba(46, 160, 120, 0.12); }
+.notification-unread .notification-title::before { content: '● '; color: #2ea078; font-size: 0.7em; }
+.notification-title { font-weight: 600; }
+.notification-text { font-size: 0.85rem; opacity: 0.85; }
+.notification-item small { opacity: 0.6; }
+.notification-empty { padding: 18px 14px; margin: 0; opacity: 0.7; }
+.notification-footer { width: 100%; padding: 10px 14px; text-align: center; font-weight: 600; }
+.bulk-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; margin-bottom: 12px; border-radius: 12px; background: rgba(46, 160, 120, 0.12); }
+.print-only { display: none; }
+
+@media print {
+  .sidebar, .topbar, .sidebar-scrim, .toast { display: none !important; }
+  .app-shell, .main-column { display: block !important; }
+  body, .app-shell, .main-column, .page-content { background: #fff !important; }
+  /* On the bill page, print only the bill. Other pages are unaffected. */
+  .page-content:has(> .print-only) > :not(.print-only) { display: none !important; }
+  .print-only { display: block; color: #000; background: #fff; }
+  .print-only h1 { font-size: 20px; margin: 0 0 8px; }
+  .print-only p { margin: 0 0 6px; font-size: 13px; }
+  .print-only table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12px; }
+  .print-only th, .print-only td { border: 1px solid #999; padding: 4px 6px; text-align: left; }
+}

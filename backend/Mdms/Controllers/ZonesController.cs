@@ -90,12 +90,26 @@ public partial class ZonesController(AppDbContext db, AuditService audit, IEmail
         var errors = await ValidateAsync(input, excludeId: zone.Id, withAdmin: false);
         if (errors.Count > 0) return Invalid(errors);
 
+        // var newName = input.Name!.Trim();
+        // if (newName != zone.Name)
+        // {
+        //     // Meters and alerts keep a copy of the zone name.
+        //     foreach (var meter in await Db.Meters.Where(m => m.ZoneId == zone.Id).ToListAsync()) meter.ZoneName = newName;
+        //     foreach (var alert in await Db.Alerts.Where(a => a.ZoneId == zone.Id).ToListAsync()) alert.ZoneName = newName;
+        // }
+        var oldName = zone.Name;
         var newName = input.Name!.Trim();
-        if (newName != zone.Name)
+        if (newName != oldName)
         {
-            // Meters and alerts keep a copy of the zone name.
+            // Meters, alerts and chart rows keep a copy of the zone name.
             foreach (var meter in await Db.Meters.Where(m => m.ZoneId == zone.Id).ToListAsync()) meter.ZoneName = newName;
             foreach (var alert in await Db.Alerts.Where(a => a.ZoneId == zone.Id).ToListAsync()) alert.ZoneName = newName;
+            // foreach (var point in await Db.ChartSeries.Where(c => c.ZoneName == oldName).ToListAsync()) point.ZoneName = newName;
+                        foreach (var point in await Db.ChartSeries.Where(c => c.ZoneName == oldName || (c.Scope == "enterprise" && c.Period == oldName)).ToListAsync())
+            {
+                if (point.ZoneName == oldName) point.ZoneName = newName;
+                if (point.Scope == "enterprise" && point.Period == oldName) point.Period = newName;
+            }
         }
         zone.Name = newName;
         zone.Location = input.Location!.Trim();

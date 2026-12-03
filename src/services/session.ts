@@ -46,3 +46,17 @@ export function clearSession() {
     /* ignore */
   }
 }
+
+export function updateSessionUser(user: SessionUser) {
+  try {
+    for (const storage of [window.sessionStorage, window.localStorage]) {
+      const raw = storage.getItem(KEY)
+      if (!raw) continue
+      storage.setItem(KEY, JSON.stringify({ ...(JSON.parse(raw) as Session), user }))
+    }
+    window.localStorage.setItem('mdms-user-email', user.email)
+    window.localStorage.setItem('mdms-user-name', user.name)
+  } catch {
+    /* ignore */
+  }
+}

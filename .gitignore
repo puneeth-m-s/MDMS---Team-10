@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+meters.csv
+customers.csv
+basic.txt

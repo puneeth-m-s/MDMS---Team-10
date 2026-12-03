@@ -14,7 +14,7 @@ export class ApiError extends Error {
   }
 }
 
-function toApiError(error: unknown): ApiError {
+export function toApiError(error: unknown): ApiError {
   if (isAxiosError(error) && error.response) {
     const { status, data } = error.response
     const fallback =
