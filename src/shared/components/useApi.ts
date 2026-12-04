@@ -3,34 +3,44 @@ import type { Query } from '../../services/dataService'
 import { getResourceList, getResourceRecord, getResourcePage } from '../services/resourceRegistry'
 import { ServiceFeatureContext } from '../services/ServiceFeatureContext'
 
+const NO_ROWS: unknown[] = [] // one shared empty list, so the value stays the same between renders
+
 export function useApiList<T>(resource: string, query: Query = {}) {
   const feature = useContext(ServiceFeatureContext)
-  const [data, setData] = useState<T[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const queryKey = JSON.stringify(query)
+  const key = `${resource}|${queryKey}|${String(feature)}`
+  const [state, setState] = useState<{ key: string; data: T[]; failed: boolean }>({ key: '', data: NO_ROWS as T[], failed: false })
+
+  // State is set only when the request finishes, never inside the effect body.
   useEffect(() => {
     let active = true
-    setLoading(true)
-    setError('')
-    getResourceList<T>(resource, JSON.parse(queryKey) as Query, feature).then((rows) => { if (active) setData(rows) }).catch(() => { if (active) setError('Data could not be loaded. Start JSON Server and try again.') }).finally(() => { if (active) setLoading(false) })
+    getResourceList<T>(resource, JSON.parse(queryKey) as Query, feature)
+      .then((rows) => { if (active) setState({ key, data: rows, failed: false }) })
+      .catch(() => { if (active) setState((previous) => ({ key, data: previous.data, failed: true })) })
     return () => { active = false }
-  }, [resource, queryKey, feature])
-  return { data, loading, error }
+  }, [resource, queryKey, feature, key])
+
+  const settled = state.key === key
+  // `data` keeps the last loaded rows while a new query loads, exactly as before.
+  return { data: state.data, loading: !settled, error: settled && state.failed ? 'Data could not be loaded. Check that the API is running.' : '' }
 }
 
 export function useApiRecord<T>(resource: string, id: string) {
   const feature = useContext(ServiceFeatureContext)
-  const [data, setData] = useState<T | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const key = `${resource}|${id}|${String(feature)}`
+  const [state, setState] = useState<{ key: string; data: T | null; failed: boolean }>({ key: '', data: null, failed: false })
+
+  // State is set only when the request finishes, never inside the effect body.
   useEffect(() => {
     let active = true
-    setLoading(true)
-    getResourceRecord<T>(resource, id, feature).then((record) => { if (active) setData(record) }).catch(() => { if (active) setError('This record could not be found.') }).finally(() => { if (active) setLoading(false) })
+    getResourceRecord<T>(resource, id, feature)
+      .then((record) => { if (active) setState({ key, data: record, failed: false }) })
+      .catch(() => { if (active) setState({ key, data: null, failed: true }) })
     return () => { active = false }
-  }, [resource, id, feature])
-  return { data, loading, error }
+  }, [resource, id, feature, key])
+
+  const settled = state.key === key // the answer belongs to the record being asked for now
+  return { data: settled ? state.data : null, loading: !settled, error: settled && state.failed ? 'This record could not be found.' : '' }
 }
 
 export function useCount(resource: string, query: Query = {}) {

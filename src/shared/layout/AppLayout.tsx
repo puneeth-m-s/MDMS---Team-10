@@ -46,9 +46,16 @@ const profileName = user?.name || window.localStorage.getItem('mdms-user-name') 
 
   useEffect(() => {
     window.localStorage.setItem('mdms-role', role)
+  }, [role])
+
+  // Close the menus when the page changes. Done while rendering, which React allows, instead of inside an effect.
+  const pageKey = `${role}|${location.pathname}`
+  const [lastPageKey, setLastPageKey] = useState(pageKey)
+  if (lastPageKey !== pageKey) {
+    setLastPageKey(pageKey)
     setSidebarOpen(false)
     setProfileOpen(false)
-  }, [role, location.pathname])
+  }
 
   return <ServiceFeatureContext.Provider value={role}><div className="app-shell">
     {sidebarOpen && <button className="sidebar-scrim" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />}

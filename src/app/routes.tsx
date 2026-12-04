@@ -63,7 +63,8 @@ export const router = createBrowserRouter([
       { path: 'login', element: lazyElement(LoginPage) },
       { path: 'forgot-password', element: lazyElement(ForgotPasswordPage) },
       // { path: 'reset-password/:token', element: lazyElement(ResetPasswordPage) },
-      { path: 'reset-password', element: lazyElement(ResetPasswordPage) },
+      // { path: 'reset-password', element: lazyElement(ResetPasswordPage) },
+      { path: 'reset-password/:token', element: lazyElement(ResetPasswordPage) },
       { path: 'maintenance', element: lazyElement(MaintenancePage) },
       { path: 'access-denied', element: lazyElement(AccessDeniedPage) },
       { element: <ProtectedRoute />, children: [

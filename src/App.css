@@ -209,3 +209,26 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .print-only table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12px; }
   .print-only th, .print-only td { border: 1px solid #999; padding: 4px 6px; text-align: left; }
 }
+
+/* ---- Chart readability ---- */
+.chart-area .recharts-cartesian-axis-tick-value { fill: #4f6258; font-size: 13px; }
+.chart-area .recharts-cartesian-grid line { stroke: rgba(20, 40, 30, 0.12); }
+.chart-area .recharts-legend-item-text { color: #2c3f35 !important; font-size: 13px; }
+
+.chart-area .recharts-default-tooltip {
+  background: #ffffff !important;
+  border: 1px solid #cfdcd4 !important;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  padding: 10px 14px !important;
+}
+.chart-area .recharts-tooltip-label { color: #12231c !important; font-weight: 700; margin-bottom: 6px !important; }
+.chart-area .recharts-tooltip-item { color: #12231c !important; font-size: 13px; }
+
+/* Dark theme */
+[data-theme='dark'] .chart-area .recharts-cartesian-axis-tick-value { fill: #c3d6cb; }
+[data-theme='dark'] .chart-area .recharts-cartesian-grid line { stroke: rgba(255, 255, 255, 0.14); }
+[data-theme='dark'] .chart-area .recharts-legend-item-text { color: #e4efe9 !important; }
+[data-theme='dark'] .chart-area .recharts-default-tooltip { background: #14261d !important; border-color: #3a5a4a !important; }
+[data-theme='dark'] .chart-area .recharts-tooltip-label,
+[data-theme='dark'] .chart-area .recharts-tooltip-item { color: #f1f8f4 !important; }

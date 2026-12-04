@@ -16,15 +16,18 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { Query } from '../../../services/dataService'
 import { fetchAll } from '../../../services/fetchAll'
 import { downloadFile, toCsv } from '../../../shared/utils/csv'
+// import { useZoneComparison } from '../../../shared/components/useConsumptionSeries'
+import { useZoneComparison, useZoneReport } from '../../../shared/components/useConsumptionSeries'
 // const zoneOptions = [{ label: 'All zones', value: '' }, { label: 'Mangalore', value: 'zone-mangalore' }, { label: 'Udupi', value: 'zone-udupi' }, { label: 'Surathkal', value: 'zone-surathkal' }, { label: 'Mulki', value: 'zone-mulki' }]
-
+import { ZoneMap } from '../../../shared/components/ZoneMap'
 export function DashboardPage() {
   const zones = useCount('zones')
   const meters = useCount('meters')
   const critical = useCount('alerts', { severity: 'Critical', status: 'Open' })
-  const { data: chart } = useApiList<ConsumptionPoint>('chartSeries', { scope: 'enterprise', scopeId: 'all', range: 'current' })
+  // const { data: chart } = useApiList<ConsumptionPoint>('chartSeries', { scope: 'enterprise', scopeId: 'all', range: 'current' })
+  const { points: chart } = useZoneComparison()
   const { data: alerts } = useApiList<AlertRecord>('alerts', { severity: 'Critical', _sort: '-createdAt' })
-  return <><PageHeader title="Enterprise overview" subtitle="A clear view across every service zone." /><div className="stat-grid three-cards"><StatCard label="Total zones" value={zones.toLocaleString()} hint="Active service areas" /><StatCard label="Total meters" value={meters.toLocaleString()} hint="Across all zones" tone="green" /><StatCard label="Critical alerts" value={critical.toLocaleString()} hint="Open across all zones" tone="amber" /></div><div className="dashboard-grid"><ChartCard title="Average consumption by zone" data={chart} valueLabel="kWh" kind="bar" showPrevious /><section className="surface-card quick-card"><div className="chart-head"><div><h2>Recent critical alerts</h2><p>Needs attention across the organisation.</p></div><Link className="text-button" to="/enterprise/alerts">View all</Link></div><div className="alert-list">{alerts.slice(0, 4).map((alert) => <div className="alert-list-row" key={alert.id}><span className="alert-mark">!</span><span><strong>{alert.title}</strong><small>{alert.zoneName} · {new Date(alert.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</small></span><StatusBadge status={alert.severity} /></div>)}</div></section></div></>
+  return <><PageHeader title="Enterprise overview" subtitle="A clear view across every service zone." /><div className="stat-grid three-cards"><StatCard label="Total zones" value={zones.toLocaleString()} hint="Active service areas" /><StatCard label="Total meters" value={meters.toLocaleString()} hint="Across all zones" tone="green" /><StatCard label="Critical alerts" value={critical.toLocaleString()} hint="Open across all zones" tone="amber" /></div><div className="dashboard-grid"><ChartCard title="Average consumption by zone" data={chart} valueLabel="kWh" kind="bar" showPrevious /><section className="surface-card quick-card"><div className="chart-head"><div><h2>Recent critical alerts</h2><p>Needs attention across the organisation.</p></div><Link className="text-button" to="/enterprise/alerts">View all</Link></div><div className="alert-list">{alerts.slice(0, 4).map((alert) => <div className="alert-list-row" key={alert.id}><span className="alert-mark">!</span><span><strong>{alert.title}</strong><small>{alert.zoneName} · {new Date(alert.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</small></span><StatusBadge status={alert.severity} /></div>)}</div></section></div><section className="content-card zone-map-card"><div className="chart-head"><div><h2>Zones on the map</h2><p>Select a marker to see its customers, this month's consumption and critical alerts.</p></div></div><ZoneMap /></section></>
 }
 
 // export function ZonesPage() {
@@ -206,7 +209,8 @@ export function MetersPage() {
   const [refreshKey, setRefreshKey] = useState(0)
   const [toast, setToast] = useState<{ message: string; tone: 'success' | 'error' } | null>(null)
   const closeToast = useCallback(() => setToast(null), [])
-  const { data: zoneChart } = useApiList<ConsumptionPoint>('chartSeries', { scope: 'enterprise', scopeId: 'all', range: 'current', _r: refreshKey })
+  // const { data: zoneChart } = useApiList<ConsumptionPoint>('chartSeries', { scope: 'enterprise', scopeId: 'all', range: 'current', _r: refreshKey })
+  const { points: zoneChart } = useZoneComparison(refreshKey)
   const { data: zoneList } = useApiList<Zone>('zones', { _sort: 'name' })
   const zoneOptions = [{ label: 'All zones', value: '' }, ...zoneList.map((zone) => ({ label: zone.name, value: zone.id }))]
 
@@ -300,10 +304,20 @@ const inactive = stats.deactivated
     {toast && <Toast tone={toast.tone} onClose={closeToast}>{toast.message}</Toast>}</>
 }
 export function ReportsPage() {
-  const [month, setMonth] = useState('Nov')
-  const { data } = useApiList<ConsumptionPoint>('chartSeries', { scope: 'enterprise', scopeId: 'all', range: 'month', period: month, _sort: 'zoneName' })
-  const columns: TableColumn<ConsumptionPoint>[] = [{ key: 'zoneName', title: 'Zone', sortable: true }, { key: 'value', title: 'Consumption', render: (row) => `${row.value.toLocaleString('en-IN')} kWh` }, { key: 'previous', title: 'Previous period', render: (row) => `${row.previous.toLocaleString('en-IN')} kWh` }, { key: 'change', title: 'Change', render: (row) => `${(((row.value - row.previous) / row.previous) * 100).toFixed(1)}%` }]
-  return <><PageHeader title="Reports & analytics" subtitle="Compare energy consumption between service zones." action={<label className="filter-control"><span>Period</span><select value={month} onChange={(event) => setMonth(event.target.value)}>{['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((item) => <option key={item}>{item}</option>)}</select></label>} /><ChartCard title={`Zone comparison · ${month} 2026`} data={data} kind="bar" grouped valueLabel="kWh" /><div className="section-heading"><div><h2>Zone summary</h2><p>Current and previous period values from JSON Server.</p></div></div><DataTable<ConsumptionPoint> resource="chartSeries" columns={columns} baseQuery={{ scope: 'enterprise', scopeId: 'all', range: 'month', period: month }} sortField="zoneName" /></>
+  const [range, setRange] = useState('Month')
+  const [chartDate, setChartDate] = useState('')
+  const { points, summary, loading, error } = useZoneReport(range, chartDate)
+  const change = (value: number, previous: number) => (previous > 0 ? `${(((value - previous) / previous) * 100).toFixed(1)}%` : '—')
+  return <><PageHeader title="Reports & analytics" subtitle="Compare energy consumption between service zones." action={<label className="field date-filter">Date<input type="date" value={chartDate} onChange={(event) => setChartDate(event.target.value)} /></label>} />
+    {loading ? <Loader /> : error ? <EmptyState title="Could not load data" message={error} /> : <>
+      <ChartCard title={`Zone comparison · ${range}`} data={points} range={range} onRangeChange={setRange} kind="bar" grouped valueLabel="Total kWh" />
+      <p className="data-note">Leave the date empty to use the newest data. Day and Week use hourly readings; Month and Year use daily readings.</p>
+      <div className="section-heading"><div><h2>Zone summary</h2><p>Total consumption for the selected {range.toLowerCase()} against the one before it.</p></div></div>
+      <section className="table-card"><div className="table-scroll"><table>
+        <thead><tr><th>Zone</th><th>Consumption</th><th>Previous period</th><th>Change</th></tr></thead>
+        <tbody>{summary.map((row) => <tr key={row.zoneName}><td><strong>{row.zoneName}</strong></td><td>{row.value.toLocaleString('en-IN')} kWh</td><td>{row.previous.toLocaleString('en-IN')} kWh</td><td>{change(row.value, row.previous)}</td></tr>)}</tbody>
+      </table></div></section>
+    </>}</>
 }
 
 export function AlertsPage() {

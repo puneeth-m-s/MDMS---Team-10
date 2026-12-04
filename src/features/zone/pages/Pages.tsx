@@ -1,5 +1,4 @@
 import { useCallback, useState, type FormEvent } from 'react'
-// import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../auth/services/AuthContext'
 import { ApiError, setMeterActive } from '../../../services/meterApi'
 import { setUserActive } from '../../../services/userApi'
@@ -16,19 +15,21 @@ import { fetchAll } from '../../../services/fetchAll'
 import { downloadFile, toCsv } from '../../../shared/utils/csv'
 import { bulkDeactivateMeters } from '../../../services/meterBulkApi'
 import { CsvImportModal } from '../../../shared/components/CsvImportModal'
-// import { importMeters, validateMeterImport } from '../../../services/importApi'
 import { importCustomers, importMeters, validateCustomerImport, validateMeterImport } from '../../../services/importApi'
 import { ReportModal } from '../../../shared/components/ReportModal'
+// import type { AlertRecord, Meter, Reading, UserRecord, ZoneSettings } from '../types'
+import { useAggregateSeries, useConsumptionSeries } from '../../../shared/components/useConsumptionSeries'
 
 export function DashboardPage() {
   const ZONE_ID = useAuth().user?.zoneId ?? ''
   const [range, setRange] = useState('Week')
   const meters = useCount('meters', { zoneId: ZONE_ID, status: 'Active' })
   const alerts = useCount('alerts', { zoneId: ZONE_ID, status: 'Open' })
-  const { data: series } = useApiList<ConsumptionPoint>('chartSeries', { scope: 'zone', scopeId: ZONE_ID, range: range.toLowerCase(), _sort: 'period' })
+  // const { data: series } = useApiList<ConsumptionPoint>('chartSeries', { scope: 'zone', scopeId: ZONE_ID, range: range.toLowerCase(), _sort: 'period' })
+  const { points: series } = useAggregateSeries(range)
   const average = series.length ? Math.round(series.reduce((sum, item) => sum + item.value, 0) / series.length) : 0
   const navigate = useNavigate()
-  return <><PageHeader title="Zone overview" subtitle="A live snapshot of your service area." action={<><button className="button button-secondary" onClick={() => navigate('/zone/reports?generate=true')}>Generate report</button><button className="button button-primary" onClick={() => navigate('/zone/meters?add=true')}>＋ Add meter</button></>} /><div className="stat-grid three-cards"><StatCard label="Active meters" value={meters.toLocaleString()} hint="Across your zone" tone="green" /><StatCard label="Average usage" value={`${average.toLocaleString()} kWh`} hint="This period’s zone usage" /><StatCard label="Pending alerts" value={alerts.toLocaleString()} hint="Needs review" tone="amber" /></div><div className="dashboard-grid"><ChartCard title="Zone consumption" data={series} range={range} onRangeChange={setRange} ranges={['Week', 'Month']} valueLabel="kWh" kind="bar" /><section className="surface-card quick-card"><h2>Zone actions</h2><p>Common tasks for your area.</p><div className="quick-actions"><Link className="quick-action" to="/zone/meters"><span><i>⌁</i>Manage meters</span><b>→</b></Link><Link className="quick-action" to="/zone/users"><span><i>♙</i>View customers</span><b>→</b></Link><Link className="quick-action" to="/zone/reports?generate=true"><span><i>▥</i>Generate report</span><b>→</b></Link></div></section></div></>
+  return <><PageHeader title="Zone overview" subtitle="A live snapshot of your service area." action={<><button className="button button-secondary" onClick={() => navigate('/zone/reports?generate=true')}>Generate report</button><button className="button button-primary" onClick={() => navigate('/zone/meters?add=true')}>＋ Add meter</button></>} /><div className="stat-grid three-cards"><StatCard label="Active meters" value={meters.toLocaleString()} hint="Across your zone" tone="green" /><StatCard label="Average usage" value={`${average.toLocaleString()} kWh`} hint="This period’s zone usage" /><StatCard label="Pending alerts" value={alerts.toLocaleString()} hint="Needs review" tone="amber" /></div><div className="dashboard-grid"><ChartCard title="Zone consumption" data={series} range={range} onRangeChange={setRange} ranges={['Day', 'Week', 'Month', 'Year']}valueLabel="kWh" kind="bar" /><section className="surface-card quick-card"><h2>Zone actions</h2><p>Common tasks for your area.</p><div className="quick-actions"><Link className="quick-action" to="/zone/meters"><span><i>⌁</i>Manage meters</span><b>→</b></Link><Link className="quick-action" to="/zone/users"><span><i>♙</i>View customers</span><b>→</b></Link><Link className="quick-action" to="/zone/reports?generate=true"><span><i>▥</i>Generate report</span><b>→</b></Link></div></section></div></>
 }
 
 // export function MetersPage() {
@@ -163,15 +164,16 @@ export function MetersPage() {
 }
 
 export function MeterDetailPage() {
-    const ZONE_ID = useAuth().user?.zoneId ?? ''
+  const ZONE_ID = useAuth().user?.zoneId ?? ''
   const { meterId = '' } = useParams()
-  const { data: meter, loading, error } = useApiRecord<Meter>('meters', decodeURIComponent(meterId))
-  const { data: readings } = useApiList<Reading>('readings', { meterId: decodeURIComponent(meterId), 'date:gte': '2026-10-26', 'date:lte': '2026-11-25', _sort: 'date' })
-  const chart = readings.map((reading) => ({ id: reading.id, scope: 'zone' as const, scopeId: ZONE_ID, range: 'month' as const, period: reading.date.slice(5), value: reading.difference, previous: reading.difference * 0.92 }))
+  const id = decodeURIComponent(meterId)
+  const [range, setRange] = useState('Week')
+  const { data: meter, loading, error } = useApiRecord<Meter>('meters', id)
+  const { points: chart } = useConsumptionSeries(id, ZONE_ID, range)
   const columns: TableColumn<Reading>[] = [{ key: 'date', title: 'Date', sortable: true }, { key: 'reading', title: 'Reading', render: (row) => `${row.reading.toLocaleString('en-IN')} kWh` }, { key: 'difference', title: 'Usage', render: (row) => `${row.difference.toFixed(1)} kWh` }, { key: 'notes', title: 'Notes' }]
   if (loading) return <Loader />
   if (error || !meter) return <EmptyState title="Meter not found" message="Check the meter ID and try again." />
-  return <><PageHeader title="Meter details" subtitle={meter.id} action={<Link to="/zone/meters" className="button button-secondary">← All meters</Link>} /><div className="content-card"><h2>Meter information</h2><div className="detail-grid"><Detail label="Meter ID" value={meter.id} /><Detail label="Owner" value={meter.ownerName} /><Detail label="Address" value={meter.address} /><Detail label="Status" value={<StatusBadge status={meter.status} />} /><Detail label="Installed" value={meter.installedDate} /><Detail label="Tariff category" value={meter.tariffCategory} /><Detail label="Last reading" value={`${meter.lastReading.toLocaleString('en-IN')} kWh`} /></div></div><div className="section-heading"><div><h2>Recent usage</h2><p>Readings from the last 30 days.</p></div></div><ChartCard title="Meter usage" data={chart} valueLabel="kWh" showPrevious /><div className="section-heading"><h2>Recent readings</h2></div><DataTable<Reading> resource="readings" columns={columns} baseQuery={{ meterId: meter.id }} sortField="-date" /></>
+  return <><PageHeader title="Meter details" subtitle={meter.id} action={<Link to="/zone/meters" className="button button-secondary">← All meters</Link>} /><div className="content-card"><h2>Meter information</h2><div className="detail-grid"><Detail label="Meter ID" value={meter.id} /><Detail label="Owner" value={meter.ownerName} /><Detail label="Address" value={meter.address} /><Detail label="Status" value={<StatusBadge status={meter.status} />} /><Detail label="Installed" value={meter.installedDate} /><Detail label="Tariff category" value={meter.tariffCategory} /><Detail label="Last reading" value={`${meter.lastReading.toLocaleString('en-IN')} kWh`} /></div></div><div className="section-heading"><div><h2>Usage</h2><p>Calculated from this meter's readings.</p></div></div><ChartCard title="Meter usage" data={chart} range={range} onRangeChange={setRange} ranges={['Day', 'Week', 'Month', 'Year']} valueLabel="kWh" showPrevious /><div className="section-heading"><h2>Recent readings</h2></div><DataTable<Reading> resource="readings" columns={columns} baseQuery={{ meterId: meter.id }} sortField="-date" /></>
 }
 // export function MeterDetailPage() {
 //   const { meterId = '' } = useParams()
@@ -319,7 +321,7 @@ export function ReportsPage() {
   const { data: readings } = useApiList<Reading>('readings', query)
   const chart = readings.map((reading) => ({ id: reading.id, scope: 'zone' as const, scopeId: ZONE_ID, range: 'month' as const, period: reading.date.slice(5), value: reading.difference, previous: reading.difference * 0.94 }))
   const columns: TableColumn<Reading>[] = [{ key: 'date', title: 'Date', sortable: true }, { key: 'reading', title: 'Reading', render: (row) => `${row.reading.toLocaleString('en-IN')} kWh` }, { key: 'difference', title: 'Consumption', render: (row) => `${row.difference.toFixed(1)} kWh` }, { key: 'notes', title: 'Notes' }]
-  return <><PageHeader title="Reports & analytics" subtitle="Review consumption trends for a selected meter and date range." action={<button className="button button-primary" onClick={() => setReportOpen(true)}>Generate report</button>} /><section className="content-card"><div className="form-grid"><SelectInput label="Meter" value={selectedMeter} onChange={setMeterId} options={meters.map((meter) => ({ label: `${meter.id} · ${meter.ownerName}`, value: meter.id }))} /><label className="field">From<input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label><label className="field">To<input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label></div></section><div className="section-heading"><div><h2>Energy use trend</h2><p>Selected meter consumption over time.</p></div></div><ChartCard title="Consumption trend" data={chart} valueLabel="kWh" showPrevious /><div className="section-heading"><div><h2>Summary by day</h2><p>{readings.length} readings in selected period.</p></div></div><DataTable<Reading> resource="readings" columns={columns} baseQuery={{ meterId: selectedMeter, 'date:gte': startDate, 'date:lte': endDate }} sortField="date" />{reportOpen && <ReportModal meters={meters} defaultMeterId={selectedMeter} defaultFrom={startDate} defaultTo={endDate} onClose={() => setReportOpen(false)} onDone={(message) => { setReportOpen(false); setToast({ message, tone: 'success' }) }} />}{toast && <Toast tone={toast.tone} onClose={closeToast}>{toast.message}</Toast>}</>
+  return <><PageHeader title="Reports & analytics" subtitle="Review consumption trends for a selected meter and date range." action={<button className="button button-primary" onClick={() => setReportOpen(true)}>Generate report</button>} /><section className="content-card"><div className="form-grid"><SelectInput label="Meter" value={selectedMeter} onChange={setMeterId} options={meters.map((meter) => ({ label: `${meter.id} · ${meter.ownerName}`, value: meter.id }))} /><label className="field">From<input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label><label className="field">To<input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label></div></section><div className="section-heading"><div><h2>Energy use trend</h2><p>Selected meter consumption over time.</p></div></div><ChartCard title="Consumption trend" data={chart} valueLabel="kWh" /><div className="section-heading"><div><h2>Summary by day</h2><p>{readings.length} readings in selected period.</p></div></div><DataTable<Reading> resource="readings" columns={columns} baseQuery={{ meterId: selectedMeter, 'date:gte': startDate, 'date:lte': endDate }} sortField="date" />{reportOpen && <ReportModal meters={meters} defaultMeterId={selectedMeter} defaultFrom={startDate} defaultTo={endDate} onClose={() => setReportOpen(false)} onDone={(message) => { setReportOpen(false); setToast({ message, tone: 'success' }) }} />}{toast && <Toast tone={toast.tone} onClose={closeToast}>{toast.message}</Toast>}</>
 }
 
 export function AlertsPage() {

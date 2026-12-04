@@ -11,6 +11,7 @@ import { fetchAll } from '../../../services/fetchAll'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Bill, BillDay, ConsumptionPoint, HourlyReading, Meter, NotificationRecord, Reading, UserRecord, Zone } from '../types'
 import { groupConsumption, latestDate, previousAnchor, type ChartRange, type ConsumptionInput } from '../../../shared/utils/consumption'
+import { useConsumptionSeries } from '../../../shared/components/useConsumptionSeries'
 // const DEMO_USER = window.localStorage.getItem('mdms-user-id') || 'customer-001'
 // const DEMO_ZONE = 'zone-mangalore'
 // const currentUserId = () => window.localStorage.getItem('mdms-user-id') || DEMO_USER
@@ -28,7 +29,8 @@ export function DashboardPage() {
   const meter = meters[0]
   const { data: recentReading } = useApiList<Reading>('readings', { meterId: meter?.id ?? '', date: meter?.lastReadingAt.slice(0, 10) ?? '' })
   const { data: bills } = useApiList<Bill>('bills', { userId, _sort: '-month' })
-  const { data: series } = useApiList<ConsumptionPoint>('chartSeries', { scope: 'user', scopeId: userId, range: range.toLowerCase(), _sort: 'period' })
+  // const { data: series } = useApiList<ConsumptionPoint>('chartSeries', { scope: 'user', scopeId: userId, range: range.toLowerCase(), _sort: 'period' })
+  const { points: series } = useConsumptionSeries(meter?.id ?? '', userId, range)
   const latestBill = bills[0]
   const lastPaid = bills.find((bill) => bill.status === 'Paid')
   const outstanding = bills.filter((bill) => bill.status !== 'Paid').reduce((sum, bill) => sum + bill.amount, 0)

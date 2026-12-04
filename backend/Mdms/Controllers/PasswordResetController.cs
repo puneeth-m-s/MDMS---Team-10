@@ -36,13 +36,13 @@ public class PasswordResetController : ControllerBase
 
         if (user is not null && user.Status == "Active")
         {
-            var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
-                .Replace('+', '-').Replace('/', '_').TrimEnd('=');
+            // var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).Replace('+', '-').Replace('/', '_').TrimEnd('=');
+            var token = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
             user.ResetTokenHash = Hash(token);
             user.ResetTokenExpiresAt = DateTime.UtcNow.AddMinutes(30);
             await _db.SaveChangesAsync();
 
-            var link = $"{_config["App:FrontendUrl"]}/reset-password?token={token}";
+            var link = $"{_config["App:FrontendUrl"]}/reset-password/{token}";
             var body = $"Hello {user.Name},\n\nWe received a request to reset your MDMS password.\n" +
                        $"Open this link within 30 minutes to choose a new one:\n\n{link}\n\n" +
                        "If you did not ask for this, you can ignore this email. Your password stays the same.";
