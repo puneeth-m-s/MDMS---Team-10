@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef,useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useRouteError } from 'react-router-dom'
 import { EmptyState, PasswordInput, TextInput, Toggle, Toast, Tabs, Loader } from '../components/ui'
 import type { UserRole } from '../types'
@@ -165,5 +165,21 @@ export function AccessDeniedPage() {
       ? <><Link className="button button-primary" to={homeFor[user.role]}>Go to my dashboard</Link><button className="button button-secondary" onClick={logout}>Sign out</button></>
       : <Link className="button button-primary" to="/login">Go to sign in</Link>}
   />
+  
 }
-
+export function SessionExpiredPage() {
+  const { logout } = useAuth()
+  const done = useRef(false)
+  // The session is cleared here, after the user has already left the protected area, so the route guard never interferes.
+  useEffect(() => {
+    if (done.current) return
+    done.current = true
+    logout()
+  }, [logout])
+  return <UtilityFrame
+    code="SESSION EXPIRED"
+    title="You were signed out"
+    message="For your security you were signed out after a period of inactivity. Sign in again to continue."
+    actions={<Link className="button button-primary" to="/login">Sign in again</Link>}
+  />
+}

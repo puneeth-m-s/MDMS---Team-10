@@ -95,7 +95,8 @@ export function useZoneReport(rangeName: string, chartDate = '') {
   const hourly = ready && data ? data.hourly : NO_ZONE_ROWS
   const daily = ready && data ? data.daily : NO_ZONE_ROWS
 
-  const { points, summary } = useMemo(() => {
+  // const { points, summary } = useMemo(() => {
+    const { points, summary, anchor } = useMemo(() => {
     const lower = rangeName.toLowerCase() as ChartRange
     const key = RANGES.includes(lower) ? lower : 'month'
     const source = key === 'day' || key === 'week' ? hourly : daily
@@ -111,8 +112,8 @@ export function useZoneReport(rangeName: string, chartDate = '') {
       current.forEach((bucket, index) => points.push({ id: `${zone}-${index}`, scope: 'enterprise', scopeId: 'all', range: key, period: bucket.label, zoneName: zone, value: bucket.value, previous: previous[index]?.value ?? 0 }))
       summary.push({ zoneName: zone, value: Math.round(current.reduce((sum, b) => sum + b.value, 0) * 10) / 10, previous: Math.round(previous.reduce((sum, b) => sum + b.value, 0) * 10) / 10 })
     }
-    return { points, summary }
+        return { points, summary, anchor }
   }, [rangeName, chartDate, hourly, daily])
 
-  return { points, summary, loading, error }
+    return { points, summary, anchor, loading, error }
 }

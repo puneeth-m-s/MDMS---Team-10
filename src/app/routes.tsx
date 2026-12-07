@@ -38,7 +38,7 @@ const AccessDeniedPage = lazy(() => import('../shared/pages/SharedPages').then((
 const ProfilePage = lazy(() => import('../shared/pages/SharedPages').then((module) => ({ default: module.ProfilePage })))
 const NotFoundPage = lazy(() => import('../shared/pages/SharedPages').then((module) => ({ default: module.NotFoundPage })))
 const ErrorPage = lazy(() => import('../shared/pages/SharedPages').then((module) => ({ default: module.ErrorPage })))
-
+const SessionExpiredPage = lazy(() => import('../shared/pages/SharedPages').then((module) => ({ default: module.SessionExpiredPage })))
 function LazyPage({ children }: { children: ReactNode }) {
   return <Suspense fallback={<div className="route-loader"><Loader label="Opening page" /></div>}>{children}</Suspense>
 }
@@ -67,6 +67,7 @@ export const router = createBrowserRouter([
       { path: 'reset-password/:token', element: lazyElement(ResetPasswordPage) },
       { path: 'maintenance', element: lazyElement(MaintenancePage) },
       { path: 'access-denied', element: lazyElement(AccessDeniedPage) },
+      { path: 'session-expired', element: lazyElement(SessionExpiredPage) },
       { element: <ProtectedRoute />, children: [
         { path: 'profile', element: <CurrentRoleLayout />, children: [{ index: true, element: lazyElement(ProfilePage) }] },
       ] },

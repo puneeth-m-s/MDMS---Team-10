@@ -1,11 +1,11 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { PasswordInput, TextInput, Toast } from '../../../shared/components/ui'
 import type { UserRole } from '../../../shared/types'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+// import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { LoginError, useAuth } from '../services/AuthContext'
 import { ApiError } from '../../../services/meterApi'
 import { forgotPassword, resetPassword } from '../../../services/authApi'
-
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 function AuthBrand() {
   return <div className="auth-brand"><span className="brand-mark">M</span><span>MDMS</span></div>
 }

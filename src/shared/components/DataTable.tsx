@@ -5,6 +5,8 @@ import { getResourcePage } from '../services/resourceRegistry'
 import type { PageResult } from '../types'
 import { EmptyState, Pagination, Skeleton } from './ui'
 import { ServiceFeatureContext } from '../services/ServiceFeatureContext'
+import { useTranslation } from 'react-i18next'
+import '../i18n'
 
 export interface TableColumn<T> {
   key: keyof T | string
@@ -32,6 +34,7 @@ interface DataTableProps<T> {
 }
 
 export function DataTable<T extends { id: string }>({ resource, columns, searchField, searchLabel = 'Search', filterField, filterOptions, filterLabels = {}, sortField, rowAction, baseQuery = {}, selectable = false, onSelectionChange, refreshKey = 0, paramPrefix = '' }: DataTableProps<T>) {
+  const { t } = useTranslation()
   const feature = useContext(ServiceFeatureContext)
   const [params, setParams] = useSearchParams()
   const [selectedIds, setSelectedIds] = useState<string[]>([])
@@ -103,11 +106,11 @@ export function DataTable<T extends { id: string }>({ resource, columns, searchF
 
   return <section className="table-card">
     <div className="table-tools">
-      {searchField && <label className="search-control"><span aria-hidden="true">Search</span><input aria-label={searchLabel} placeholder={searchLabel} value={searchText} onChange={(event) => { setSearchText(event.target.value); update({ [keys.q]: event.target.value, [keys.page]: null }) }} /></label>}
-      {filterField && filterOptions && <label className="filter-control"><span>Filter</span><select aria-label={`Filter by ${filterField}`} value={filter} onChange={(event) => update({ [keys.filter]: event.target.value, [keys.page]: null })}><option value="">All</option>{filterOptions.map((option) => <option value={option} key={option}>{filterLabels[option] ?? option}</option>)}</select></label>}
+      {searchField && <label className="search-control"><span aria-hidden="true">{t('common.search')}</span><input aria-label={searchLabel} placeholder={searchLabel} value={searchText} onChange={(event) => { setSearchText(event.target.value); update({ [keys.q]: event.target.value, [keys.page]: null }) }} /></label>}
+      {filterField && filterOptions && <label className="filter-control"><span>{t('common.filter')}</span><select aria-label={`Filter by ${filterField}`} value={filter} onChange={(event) => update({ [keys.filter]: event.target.value, [keys.page]: null })}><option value="">{t('common.all')}</option>{filterOptions.map((option) => <option value={option} key={option}>{filterLabels[option] ?? option}</option>)}</select></label>}
     </div>
     {loading ? <div className="table-loading"><Skeleton rows={5} /></div> : error ? <EmptyState title="Could not load data" message={error} /> : rows.length === 0 ? <EmptyState /> : <>
-      <div className="table-scroll"><table><thead><tr>{selectable && <th><input type="checkbox" aria-label="Select current page" checked={allVisibleSelected} onChange={(event) => selectVisible(event.target.checked)} /></th>}{columns.map((column) => <th key={String(column.key)}>{column.sortable ? <button type="button" className="sort-button" onClick={() => changeSort(String(column.key))}>{column.title}<span>{sort === column.key ? ' ↑' : sort === `-${String(column.key)}` ? ' ↓' : ' ↕'}</span></button> : column.title}</th>)}{rowAction && <th>Actions</th>}</tr></thead>
+      <div className="table-scroll"><table><thead><tr>{selectable && <th><input type="checkbox" aria-label="Select current page" checked={allVisibleSelected} onChange={(event) => selectVisible(event.target.checked)} /></th>}{columns.map((column) => <th key={String(column.key)}>{column.sortable ? <button type="button" className="sort-button" onClick={() => changeSort(String(column.key))}>{column.title}<span>{sort === column.key ? ' ↑' : sort === `-${String(column.key)}` ? ' ↓' : ' ↕'}</span></button> : column.title}</th>)}{rowAction && <th>{t('common.actions')}</th>}</tr></thead>
         <tbody>{rows.map((row) => <tr key={row.id}>{selectable && <td><input type="checkbox" aria-label={`Select ${row.id}`} checked={selectedIds.includes(row.id)} onChange={(event) => updateSelection(event.target.checked ? [...selectedIds, row.id] : selectedIds.filter((id) => id !== row.id))} /></td>}{columns.map((column) => <td key={String(column.key)}>{column.render ? column.render(row) : String(row[column.key as keyof T] ?? '—')}</td>)}{rowAction && <td>{rowAction(row)}</td>}</tr>)}</tbody>
       </table></div>
       <Pagination page={page} pages={totalPages} hasNext={Boolean(result?.next)} onPrevious={() => goToPage(page - 1)} onNext={() => goToPage(page + 1)} />

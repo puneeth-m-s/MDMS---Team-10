@@ -40,3 +40,13 @@
 [data-theme='dark'] .chart-area .recharts-tooltip-item { color: #f1f8f4 !important; }
 .zone-map { height: 440px; border-radius: 14px; overflow: hidden; margin-top: 14px; }
 .zone-map-card { margin-top: 24px; }
+.heatmap-card { margin-top: 24px; }
+.heatmap-scroll { overflow-x: auto; margin-top: 14px; }
+.heatmap { border-collapse: separate; border-spacing: 4px; width: 100%; font-size: 13px; }
+.heatmap th { font-weight: 600; text-align: center; padding: 6px 8px; white-space: nowrap; background: transparent; text-transform: none; letter-spacing: 0; }
+.heatmap tbody th { text-align: left; }
+.heatmap td { text-align: center; padding: 12px 6px; border-radius: 8px; min-width: 54px; font-variant-numeric: tabular-nums; }
+.heatmap .heatmap-total { text-align: right; font-weight: 700; background: transparent; white-space: nowrap; }
+.heatmap-rank { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; background: rgba(127, 127, 127, 0.22); font-size: 12px; }
+.heatmap-legend { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12px; opacity: 0.85; }
+.heatmap-legend i { width: 160px; height: 10px; border-radius: 6px; background: linear-gradient(90deg, rgba(20, 132, 95, 0.14), rgba(20, 132, 95, 1)); }
