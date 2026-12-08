@@ -97,6 +97,7 @@ import { useAutoLogout } from '../../features/auth/services/useAutoLogout'
 import { NotificationBell } from '../components/NotificationBell'
 import { LANGUAGES, loadLanguage, loadTheme, saveLanguage, saveTheme, type Language, type Theme } from '../services/preferences'
 import '../i18n'
+import '../i18n/pages'
 
 const menus: Record<UserRole, Array<{ labelKey: string; path: string; icon: string }>> = {
   'end-user': [

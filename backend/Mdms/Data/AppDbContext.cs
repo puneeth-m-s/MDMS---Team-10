@@ -18,7 +18,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<ZoneSettings> ZoneSettings => Set<ZoneSettings>();
     public DbSet<EnterpriseSettings> EnterpriseSettings => Set<EnterpriseSettings>();
-
+public DbSet<Payment> Payments => Set<Payment>();
     protected override void OnModelCreating(ModelBuilder b)
     {
         // Foreign keys. Zone.AdminId is deliberately NOT one: zones and users point at
@@ -40,5 +40,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         b.Entity<AppNotification>().HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId);
         b.Entity<ZoneSettings>().HasOne<Zone>().WithMany().HasForeignKey(x => x.ZoneId);
+
+        // One bill per meter per month: this is what makes generation idempotent, even if two requests race.
+b.Entity<Bill>().HasIndex(x => new { x.MeterId, x.Month }).IsUnique();
+b.Entity<Payment>().HasOne<Bill>().WithMany().HasForeignKey(x => x.BillId);
+b.Entity<Payment>().Property(x => x.Amount).HasPrecision(12, 2);
+// The database itself refuses a second successful payment for the same bill.
+b.Entity<Payment>().HasIndex(x => x.BillId).IsUnique().HasFilter("\"Status\" = 'Success'");
+foreach (var p in new[] { nameof(Bill.Units), nameof(Bill.EnergyCharge), nameof(Bill.FixedCharge), nameof(Bill.Tax), nameof(Bill.LateFee) })
+    b.Entity<Bill>().Property(p).HasPrecision(12, 2);
     }
+    
 }

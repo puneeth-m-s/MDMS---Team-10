@@ -41,6 +41,7 @@ At line:1 char:1
 PS C:\Users\TusharJain\Desktop\MDMS\backend\Mdms> 
 
 $body = '{"email":"admin.mangalore@meterwise.in","password":"Mdms@123"}'
+$body = '{"email":"meera.kulkarni@meterwise.in","password":"Mdms@123"}'
 $login = Invoke-RestMethod -Method Post -Uri http://localhost:3000/auth/login -ContentType "application/json" -Body $body
 $h = @{ Authorization = "Bearer $($login.token)" }
 $h

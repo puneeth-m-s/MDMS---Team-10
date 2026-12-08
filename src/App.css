@@ -232,3 +232,55 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 [data-theme='dark'] .chart-area .recharts-default-tooltip { background: #14261d !important; border-color: #3a5a4a !important; }
 [data-theme='dark'] .chart-area .recharts-tooltip-label,
 [data-theme='dark'] .chart-area .recharts-tooltip-item { color: #f1f8f4 !important; }
+/* Dark theme: one green everywhere (--brand for text/icons, --brand-soft for backgrounds) */
+:root[data-theme=dark] .text-button,
+:root[data-theme=dark] .button-quiet,
+:root[data-theme=dark] .range-toggle button.selected,
+:root[data-theme=dark] .tabs button.active,
+:root[data-theme=dark] .utility-code,
+:root[data-theme=dark] .role-links a:hover,
+:root[data-theme=dark] .avatar,
+:root[data-theme=dark] .quick-action i,
+:root[data-theme=dark] .toast-check,
+:root[data-theme=dark] .stat-card:not(.tone-amber):not(.tone-violet) .stat-icon,
+:root[data-theme=dark] .status-active,
+:root[data-theme=dark] .status-paid,
+:root[data-theme=dark] .status-success,
+:root[data-theme=dark] .status-resolved { color: var(--brand); }
+
+:root[data-theme=dark] .role-links a:hover,
+:root[data-theme=dark] .avatar,
+:root[data-theme=dark] .quick-action i,
+:root[data-theme=dark] .toast-check,
+:root[data-theme=dark] .email-mark,
+:root[data-theme=dark] .stat-card:not(.tone-amber):not(.tone-violet) .stat-icon,
+:root[data-theme=dark] .status-active,
+:root[data-theme=dark] .status-paid,
+:root[data-theme=dark] .status-success,
+:root[data-theme=dark] .status-resolved { background: var(--brand-soft); }
+
+:root[data-theme=dark] .email-mark { color: var(--brand); }
+:root[data-theme=dark] .tabs button.active { border-color: var(--brand); }
+:root[data-theme=dark] .toast { border-color: var(--line-strong); }
+:root[data-theme=dark] .spinner { border-top-color: var(--brand); }
+:root[data-theme=dark] .quick-action:hover { border-color: var(--brand); }
+:root[data-theme=dark] .field input:focus,
+:root[data-theme=dark] .field select:focus,
+:root[data-theme=dark] .field textarea:focus { border-color: var(--brand); box-shadow: 0 0 0 3px #50c59426; }
+:root[data-theme=dark] .form-check input { accent-color: var(--brand); }
+:root[data-theme=dark] .notification-unread .notification-title::before { color: var(--brand); }
+.zone-chip{display:inline-flex;align-items:center;gap:8px;margin:0 0 16px;padding:6px 12px;border:1px solid var(--line);border-radius:20px;background:var(--surface);font-size:11px}
+.zone-chip span{color:var(--muted)}
+.zone-chip strong{color:var(--ink);font-weight:650}
+.pay-summary{margin-bottom:14px;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+.pay-methods{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;border:0}
+.pay-methods legend{margin-bottom:8px;padding:0;color:var(--ink);font-size:10px;font-weight:600}
+.pay-result{padding:8px 0;text-align:center}
+.pay-result h3{margin:10px 0 6px;font-size:16px}
+.pay-result p{margin:4px 0;color:var(--muted);font-size:11px}
+.pay-mark{display:grid;place-items:center;width:52px;height:52px;margin:0 auto;border-radius:50%;font-size:26px;font-weight:700}
+.pay-success .pay-mark,.pay-success h3{background:var(--brand-soft);color:var(--brand)}
+.pay-success h3{background:none}
+.pay-failed .pay-mark,.pay-failed h3{background:#ffeded;color:#c34a55}
+.pay-failed h3{background:none}
+.pay-result .modal-actions{justify-content:center}

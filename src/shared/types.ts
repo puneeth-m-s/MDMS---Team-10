@@ -49,6 +49,11 @@ export interface Bill {
   dueDate: string
   status: 'Paid' | 'Pending' | 'Overdue'
   paidOn: string | null
+  units: number
+energyCharge: number
+fixedCharge: number
+tax: number
+lateFee: number
 }
 
 export interface BillDay {

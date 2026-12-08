@@ -67,6 +67,15 @@ public class Bill
     public DateOnly DueDate { get; set; }
     public string Status { get; set; } = "";
     public DateOnly? PaidOn { get; set; }
+
+    public decimal Units { get; set; }
+public decimal EnergyCharge { get; set; }
+public decimal FixedCharge { get; set; }
+public decimal Tax { get; set; }
+public decimal LateFee { get; set; }
+public DateTime GeneratedAt { get; set; }
+
+public DateTime? ProcessingAt { get; set; } // set while a payment is being processed, so two payments can't run at once
 }
 
 public class BillDay
@@ -168,4 +177,19 @@ public class EnterpriseSettings
     public string Currency { get; set; } = "";
     public bool EmailEnabled { get; set; }
     public bool SmsEnabled { get; set; }
+}
+
+public class Payment
+{
+    public string Id { get; set; } = "";
+    public string BillId { get; set; } = "";
+    public string UserId { get; set; } = "";
+    public string MeterId { get; set; } = "";
+    public decimal Amount { get; set; }
+    public string Method { get; set; } = "";          // UPI, Card, NetBanking
+    public string Reference { get; set; } = "";       // masked: "an***@upi", "Card ending 4242", "Test Bank"
+    public string Status { get; set; } = "";          // Success, Failed
+    public string TransactionId { get; set; } = "";
+    public string FailureReason { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
 }

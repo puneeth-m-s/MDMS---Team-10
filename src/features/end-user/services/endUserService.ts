@@ -14,6 +14,8 @@ export const pageNotifications = (query: Query = {}) => getPage<NotificationReco
 export const pageReadings = (query: Query = {}) => getPage<Reading>('readings', query)
 export const listReadings = (query: Query = {}) => getList<Reading>('readings', query)
 export const listConsumptionSeries = (query: Query = {}) => getList<ConsumptionPoint>('chartSeries', query)
+export const pagePayments = (query: Query = {}) => getPage<Payment>('payments', query)
+export const listPayments = (query: Query = {}) => getList<Payment>('payments', query)
 
 export const endUserPageResources: Record<string, (query: Query) => Promise<PageResult<unknown>>> = {
   bills: (query) => pageBills(query), billDays: (query) => pageBillDays(query), notifications: (query) => pageNotifications(query), readings: (query) => pageReadings(query),
