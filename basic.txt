@@ -1,0 +1,62 @@
+meera.kulkarni@meterwise.in / Mdms@123
+
+admin.mangalore@meterwise.in / Mdms@123
+
+http://localhost:3001/#/ -> FOR SMTP server
+
+PS C:\Users\TusharJain\Desktop\MDMS\backend\Mdms> $body = '{"email":"admin.mangalore@meterwise.in","password":"Mdms@123"}'
+PS C:\Users\TusharJain\Desktop\MDMS\backend\Mdms> $login = Invoke-RestMethod -Method Post -Uri http://localhost:3000/auth/login -ContentType "application/json" -Body $body
+PS C:\Users\TusharJain\Desktop\MDMS\backend\Mdms> $h = @{ Authorization = "Bearer $($login.token)" }
+PS C:\Users\TusharJain\Desktop\MDMS\backend\Mdms> $h
+
+Name                           Value                                                                    
+----                           -----                                                                    
+Authorization                  Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJtZG1zLXdlYiIsIm...
+
+
+PS C:\Users\TusharJain\Desktop\MDMS\backend\Mdms> Invoke-RestMethod http://localhost:3000/profile -Headers $h
+
+
+id           : admin-mangalore
+name         : Sahana Nayak
+email        : admin.mangalore@meterwise.in
+phone        : +91 98450 2001
+role         : zone-admin
+zoneId       : zone-mangalore
+emailEnabled : False
+smsEnabled   : False
+
+
+
+PS C:\Users\TusharJain\Desktop\MDMS\backend\Mdms> Show-Error { Invoke-RestMethod -Method Put -Uri http://localhost:3000/profile/password -Headers $h -ContentType "application/json" -Body '{"currentPassword":"wrong","newPassword":"abc"}' }
+Show-Error : The term 'Show-Error' is not recognized as the name of a cmdlet, function, script file, or 
+operable program. Check the spelling of the name, or if a path was included, verify that the path is 
+correct and try again.
+At line:1 char:1
++ Show-Error { Invoke-RestMethod -Method Put -Uri http://localhost:3000 ...
++ ~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (Show-Error:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+ 
+PS C:\Users\TusharJain\Desktop\MDMS\backend\Mdms> 
+
+$body = '{"email":"admin.mangalore@meterwise.in","password":"Mdms@123"}'
+$body = '{"email":"meera.kulkarni@meterwise.in","password":"Mdms@123"}'
+$login = Invoke-RestMethod -Method Post -Uri http://localhost:3000/auth/login -ContentType "application/json" -Body $body
+$h = @{ Authorization = "Bearer $($login.token)" }
+$h
+
+Receipt PDF and payment history (as customer043, who has overdue bills)
+Open an unpaid bill, press Pay now, use card 4242 4242 4242 4242, expiry 12/30, CVV 123.
+On the success screen there should be a Download receipt button. Open the PDF. It should show the transaction ID, the bill month, the amount (equal to the bill total) and the method.
+Go to Bills and find the payment history table (the report will say where). The payment you just made should be listed, plus the earlier test payments: one Failed, two Success.
+In that table, the receipt download should also work for a Success row. A Failed row should not offer a receipt, or should say so.
+Switch to Kannada and check that the new labels are translated.
+
+Invoke-RestMethod http://localhost:3000/notifications/summary -Headers $h
+
+customer043@example.in
+
+In another terminal, run the reading simulator (demo mode with 10s interval):
+powershell
+npm run simulate:readings -- --interval 10 --demo

@@ -1,0 +1,211 @@
+using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
+namespace Mdms.Models;
+
+// One class per table, matching the collections in the team's db.json.
+// Property names are PascalCase here; the API sends them as camelCase (zoneId, ownerName, ...).
+
+public class Zone
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Location { get; set; } = "";
+    public string Pincode { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string AdminId { get; set; } = "";     // the zone admin (a user); no database link, see AppDbContext
+    public string Status { get; set; } = "";
+    public string AdminName { get; set; } = "";
+    public int MeterCount { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+}
+
+public class AppUser
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public string Role { get; set; } = "";        // end-user | zone-admin | enterprise
+    public string? ZoneId { get; set; }
+    public string Status { get; set; } = "";
+    public DateOnly JoinedAt { get; set; }
+    public int? MeterCount { get; set; }
+
+    // Never sent to the browser.
+    [JsonIgnore] public string PasswordHash { get; set; } = "";
+    [JsonIgnore] public string? ResetTokenHash { get; set; }
+[JsonIgnore] public DateTime? ResetTokenExpiresAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? DeactivatedAt { get; set; }  // empty while active
+    public bool EmailNotifications { get; set; } = true;
+public bool SmsNotifications { get; set; }
+}
+
+public class Meter
+{
+    public string Id { get; set; } = "";
+    public string OwnerId { get; set; } = "";
+    public string OwnerName { get; set; } = "";
+    public string ZoneId { get; set; } = "";
+    public string ZoneName { get; set; } = "";
+    public string Status { get; set; } = "";
+    public double LastReading { get; set; }
+    public DateTime LastReadingAt { get; set; }
+    public DateOnly InstalledDate { get; set; }
+    public string TariffCategory { get; set; } = "";
+    public string Address { get; set; } = "";
+}
+
+public class Bill
+{
+    public string Id { get; set; } = "";
+    public string UserId { get; set; } = "";
+    public string MeterId { get; set; } = "";
+    public string Month { get; set; } = "";       // "2026-10"
+    [Precision(12, 2)] public decimal Amount { get; set; }
+    public DateOnly DueDate { get; set; }
+    public string Status { get; set; } = "";
+    public DateOnly? PaidOn { get; set; }
+
+    public decimal Units { get; set; }
+public decimal EnergyCharge { get; set; }
+public decimal FixedCharge { get; set; }
+public decimal Tax { get; set; }
+public decimal LateFee { get; set; }
+public DateTime GeneratedAt { get; set; }
+
+public DateTime? ProcessingAt { get; set; } // set while a payment is being processed, so two payments can't run at once
+}
+
+public class BillDay
+{
+    public string Id { get; set; } = "";
+    public string BillId { get; set; } = "";
+    public DateOnly Date { get; set; }
+    public double Reading { get; set; }
+    public double Consumption { get; set; }
+    [Precision(12, 2)] public decimal Cost { get; set; }
+}
+
+public class ChartSeries
+{
+    public string Id { get; set; } = "";
+    public string Scope { get; set; } = "";       // user | zone | enterprise
+    public string ScopeId { get; set; } = "";
+    public string Range { get; set; } = "";       // day | week | month | year | current
+    public string Period { get; set; } = "";
+    public double Value { get; set; }
+    public double Previous { get; set; }
+    public string? ZoneName { get; set; }
+}
+
+public class MeterReading
+{
+    public string Id { get; set; } = "";
+    public string MeterId { get; set; } = "";
+    public DateOnly Date { get; set; }
+    public double Reading { get; set; }
+    public double Difference { get; set; }
+    public string Notes { get; set; } = "";
+}
+
+public class HourlyReading
+{
+    public string Id { get; set; } = "";
+    public string MeterId { get; set; } = "";
+    public DateTime Timestamp { get; set; }
+    public double Reading { get; set; }
+    public double Consumption { get; set; }
+}
+
+public class Alert
+{
+    public string Id { get; set; } = "";
+    public string ZoneId { get; set; } = "";
+    public string ZoneName { get; set; } = "";
+    public string MeterId { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Severity { get; set; } = "";
+    public string Status { get; set; } = "";
+    public string Rule { get; set; } = "";
+    public string? UpdatedBy { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+    public string? Note { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class MessageLog
+{
+    public string Id { get; set; } = "";
+    public string? UserId { get; set; }
+    public string Recipient { get; set; } = "";
+    public string Channel { get; set; } = ""; // Email | SMS
+    public string Content { get; set; } = "";
+    public bool Read { get; set; }
+    public bool Sent { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class AppNotification
+{
+    public string Id { get; set; } = "";
+    public string UserId { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Message { get; set; } = "";
+    public string Type { get; set; } = "";
+    public bool Read { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class AuditLog
+{
+    public string Id { get; set; } = "";
+    public DateTime Timestamp { get; set; }
+    public string UserId { get; set; } = "";
+    public string UserName { get; set; } = "";
+    public string Action { get; set; } = "";
+    public string Resource { get; set; } = "";
+    public string Status { get; set; } = "";
+}
+
+public class ZoneSettings
+{
+    public string Id { get; set; } = "";
+    public string ZoneId { get; set; } = "";
+    public double HighConsumption { get; set; }
+    public double LowConsumption { get; set; }
+    public int AbnormalFrequencyHours { get; set; }
+    public int InactiveMeterDays { get; set; }
+    public bool EmailEnabled { get; set; }
+    public bool SmsEnabled { get; set; }
+}
+
+// A list with one item, exactly like in db.json: GET /enterpriseSettings returns [ { ... } ].
+public class EnterpriseSettings
+{
+    public string Id { get; set; } = "";
+    public int DataRetentionYears { get; set; }
+    public int AutoLogoutMinutes { get; set; }
+    public int AuditRetentionYears { get; set; }
+    public string TimeZone { get; set; } = "";
+    public string Language { get; set; } = "";
+    public string Currency { get; set; } = "";
+    public bool EmailEnabled { get; set; }
+    public bool SmsEnabled { get; set; }
+}
+
+public class Payment
+{
+    public string Id { get; set; } = "";
+    public string BillId { get; set; } = "";
+    public string UserId { get; set; } = "";
+    public string MeterId { get; set; } = "";
+    public decimal Amount { get; set; }
+    public string Method { get; set; } = "";          // UPI, Card, NetBanking
+    public string Reference { get; set; } = "";       // masked: "an***@upi", "Card ending 4242", "Test Bank"
+    public string Status { get; set; } = "";          // Success, Failed
+    public string TransactionId { get; set; } = "";
+    public string FailureReason { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
+}
