@@ -3481,19 +3481,19 @@
     ]
   },
   "packageFolders": {
-    "C:\\Users\\TusharJain\\.nuget\\packages\\": {}
+    "C:\\Users\\MSPuneeth\\.nuget\\packages\\": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\TusharJain\\Desktop\\MDMS\\backend\\Mdms\\Mdms.csproj",
+      "projectUniqueName": "C:\\Users\\MSPuneeth\\Desktop\\MDMS---Team-10\\backend\\Mdms\\Mdms.csproj",
       "projectName": "Mdms",
-      "projectPath": "C:\\Users\\TusharJain\\Desktop\\MDMS\\backend\\Mdms\\Mdms.csproj",
-      "packagesPath": "C:\\Users\\TusharJain\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\TusharJain\\Desktop\\MDMS\\backend\\Mdms\\obj\\",
+      "projectPath": "C:\\Users\\MSPuneeth\\Desktop\\MDMS---Team-10\\backend\\Mdms\\Mdms.csproj",
+      "packagesPath": "C:\\Users\\MSPuneeth\\.nuget\\packages\\",
+      "outputPath": "C:\\Users\\MSPuneeth\\Desktop\\MDMS---Team-10\\backend\\Mdms\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
-        "C:\\Users\\TusharJain\\AppData\\Roaming\\NuGet\\NuGet.Config"
+        "C:\\Users\\MSPuneeth\\AppData\\Roaming\\NuGet\\NuGet.Config"
       ],
       "originalTargetFrameworks": [
         "net10.0"

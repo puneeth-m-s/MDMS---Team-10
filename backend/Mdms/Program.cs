@@ -23,7 +23,7 @@ builder.Services.AddScoped<ReadingIngestionService>();
 builder.Services.AddHostedService<AlertMonitorWorker>();
 
 builder.Services.AddCors(o => o.AddPolicy("Frontend", p => p
-    .WithOrigins("http://localhost:5173", "http://127.0.0.1:5173")
+    .WithOrigins("https://mdms-beta.vercel.app","http://localhost:5173")
     .AllowAnyHeader()
     .AllowAnyMethod()
     .WithExposedHeaders("X-Total-Count")));
