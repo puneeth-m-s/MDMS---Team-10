@@ -46,5 +46,17 @@ $login = Invoke-RestMethod -Method Post -Uri http://localhost:3000/auth/login -C
 $h = @{ Authorization = "Bearer $($login.token)" }
 $h
 
+Receipt PDF and payment history (as customer043, who has overdue bills)
+Open an unpaid bill, press Pay now, use card 4242 4242 4242 4242, expiry 12/30, CVV 123.
+On the success screen there should be a Download receipt button. Open the PDF. It should show the transaction ID, the bill month, the amount (equal to the bill total) and the method.
+Go to Bills and find the payment history table (the report will say where). The payment you just made should be listed, plus the earlier test payments: one Failed, two Success.
+In that table, the receipt download should also work for a Success row. A Failed row should not offer a receipt, or should say so.
+Switch to Kannada and check that the new labels are translated.
+
 Invoke-RestMethod http://localhost:3000/notifications/summary -Headers $h
 
+customer043@example.in
+
+In another terminal, run the reading simulator (demo mode with 10s interval):
+powershell
+npm run simulate:readings -- --interval 10 --demo

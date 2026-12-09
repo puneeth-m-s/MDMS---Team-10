@@ -10,11 +10,17 @@ namespace Mdms.Controllers;
 [Route("auth")]
 public class SessionPolicyController(AppDbContext db) : ControllerBase
 {
-    // GET /auth/session-policy: how many idle minutes before a user is signed out (set in Enterprise settings).
+    // GET /auth/session-policy: idle timeout and localisation settings from Enterprise settings.
     [HttpGet("session-policy")]
     public async Task<IActionResult> Get()
     {
-        var minutes = await db.EnterpriseSettings.Select(s => s.AutoLogoutMinutes).FirstOrDefaultAsync();
-        return Ok(new { autoLogoutMinutes = minutes > 0 ? minutes : 30 });
+        var s = await db.EnterpriseSettings.AsNoTracking().FirstOrDefaultAsync();
+        return Ok(new
+        {
+            autoLogoutMinutes = s is { AutoLogoutMinutes: > 0 } ? s.AutoLogoutMinutes : 30,
+            currency = string.IsNullOrWhiteSpace(s?.Currency) ? "INR" : s.Currency,
+            timeZone = string.IsNullOrWhiteSpace(s?.TimeZone) ? "Asia/Kolkata" : s.TimeZone,
+            language = string.IsNullOrWhiteSpace(s?.Language) ? "en" : s.Language,
+        });
     }
 }

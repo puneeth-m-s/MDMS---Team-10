@@ -76,10 +76,12 @@ public class EnterpriseSettingsController(AppDbContext db, AuditService audit) :
         if (input.AuditRetentionYears is null or < 1 or > 50) errors["auditRetentionYears"] = "Enter a whole number of years between 1 and 50.";
         var timeZone = input.TimeZone?.Trim() ?? "";
         var language = input.Language?.Trim() ?? "";
-        var currency = input.Currency?.Trim() ?? "";
-        if (timeZone.Length == 0 || timeZone.Length > 60) errors["timeZone"] = "Enter a time zone (up to 60 characters).";
+        var currency = (input.Currency?.Trim() ?? "").ToUpperInvariant();
+        if (timeZone.Length == 0 || timeZone.Length > 60 || !TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out _))
+            errors["timeZone"] = "Enter a valid IANA time zone (e.g. Asia/Kolkata).";
         if (language.Length == 0 || language.Length > 30) errors["language"] = "Enter a language (up to 30 characters).";
-        if (currency.Length == 0 || currency.Length > 10) errors["currency"] = "Enter a currency (up to 10 characters).";
+        if (!System.Text.RegularExpressions.Regex.IsMatch(currency, "^[A-Z]{3}$"))
+            errors["currency"] = "Enter a valid 3-letter ISO currency code (e.g. INR, USD, EUR).";
         if (input.EmailEnabled is null) errors["emailEnabled"] = "Choose on or off.";
         if (input.SmsEnabled is null) errors["smsEnabled"] = "Choose on or off.";
         if (errors.Count > 0)

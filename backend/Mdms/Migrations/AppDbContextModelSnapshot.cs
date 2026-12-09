@@ -34,6 +34,13 @@ namespace Mdms.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Note")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Rule")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Severity")
                         .IsRequired()
                         .HasColumnType("text");
@@ -44,6 +51,12 @@ namespace Mdms.Migrations
 
                     b.Property<string>("Title")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
                         .HasColumnType("text");
 
                     b.Property<string>("ZoneId")
@@ -381,9 +394,45 @@ namespace Mdms.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("MeterId");
+                    b.HasIndex("Timestamp");
+
+                    b.HasIndex("MeterId", "Timestamp");
 
                     b.ToTable("HourlyReadings");
+                });
+
+            modelBuilder.Entity("Mdms.Models.MessageLog", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Read")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Recipient")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("Sent")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Messages");
                 });
 
             modelBuilder.Entity("Mdms.Models.Meter", b =>
@@ -461,7 +510,9 @@ namespace Mdms.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("MeterId");
+                    b.HasIndex("Date");
+
+                    b.HasIndex("MeterId", "Date");
 
                     b.ToTable("Readings");
                 });

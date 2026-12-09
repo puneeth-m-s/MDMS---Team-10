@@ -23,6 +23,12 @@ export const enPages = {
     searchMonth: 'Search billing month', view: 'View', pay: 'Pay', payBill: 'Pay bill',
     note: 'All bills are generated on the 1st of every month.',
   },
+  paymentHistory: {
+    title: 'Payment history', subtitle: 'Review completed and declined payments for your account.',
+    date: 'Date', billMonth: 'Bill month', amount: 'Amount', method: 'Method', status: 'Status', transactionId: 'Transaction ID',
+    downloadReceipt: 'Download receipt', preparingReceipt: 'Preparing receipt…', receiptFailed: 'Could not download the receipt. Try again.',
+    loadingMonth: 'Loading bill month', monthUnavailable: 'Bill unavailable',
+  },
   billDetail: {
     title: 'Bill details', allBills: '← All bills', notFound: 'Bill not found', notFoundMessage: 'This bill may no longer be available.',
     summary: 'Bill summary', billingMonth: 'Billing month', totalAmount: 'Total amount', dueDate: 'Due date', status: 'Status',

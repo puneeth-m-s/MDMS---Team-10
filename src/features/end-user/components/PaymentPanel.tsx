@@ -1,11 +1,14 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../../../services/meterApi'
-import { payBill } from '../../../services/paymentApi'
+import { getBill } from '../services/endUserService'
+import { getTariff, payBill } from '../../../services/paymentApi'
 import { Modal, SelectInput, TextInput } from '../../../shared/components/ui'
 import { useFormat } from '../../../shared/i18n/useFormat'
+import { resolveBillBreakdown, type Tariff } from '../../../shared/utils/billing'
 import { validatePayment, type PaymentMethod } from '../../../shared/utils/paymentValidation'
+import { downloadPaymentReceipt } from '../../../shared/utils/paymentReceipt'
 import type { Bill, Payment } from '../types'
 
 const BANKS = ['State Bank of India', 'HDFC Bank', 'ICICI Bank', 'Axis Bank', 'Canara Bank']
@@ -14,8 +17,10 @@ type Stage = 'form' | 'processing' | 'success' | 'failed'
 
 export function PaymentPanel({ bill, onPaid, onClose }: { bill: Bill; onPaid: (payment: Payment) => void; onClose: () => void }) {
   const { t } = useTranslation('pages')
-  const { money, dateTime } = useFormat()
+  const { money, dateTime, month } = useFormat()
   const navigate = useNavigate()
+  const [fullBill, setFullBill] = useState<Bill>(bill)
+  const [tariff, setTariff] = useState<Tariff | null>(null)
   const [method, setMethod] = useState<PaymentMethod>('UPI')
   const [upiId, setUpiId] = useState('')
   const [cardNumber, setCardNumber] = useState('')
@@ -26,6 +31,18 @@ export function PaymentPanel({ bill, onPaid, onClose }: { bill: Bill; onPaid: (p
   const [formError, setFormError] = useState('')
   const [stage, setStage] = useState<Stage>('form')
   const [result, setResult] = useState<{ payment: Payment; message: string } | null>(null)
+
+  useEffect(() => {
+    let active = true
+    Promise.all([getBill(bill.id).catch(() => bill), getTariff()])
+      .then(([loadedBill, loadedTariff]) => {
+        if (!active) return
+        setFullBill(loadedBill)
+        setTariff(loadedTariff)
+      })
+      .catch(() => { /* fallback to bill totals */ })
+    return () => { active = false }
+  }, [bill])
 
   const close = () => { if (stage !== 'processing') onClose() }
 
@@ -67,7 +84,7 @@ export function PaymentPanel({ bill, onPaid, onClose }: { bill: Bill; onPaid: (p
         <h3>{t('payment.successTitle')}</h3>
         <p>{t('payment.transaction')}: <strong>{result.payment.transactionId}</strong></p>
         <p>{money(result.payment.amount)} · {dateTime(result.payment.createdAt)}</p>
-        <div className="modal-actions"><button type="button" className="button button-primary" onClick={() => navigate('/user/bills')}>{t('payment.backToBills')}</button></div>
+        <div className="modal-actions"><button type="button" className="button button-secondary" onClick={() => downloadPaymentReceipt(result.payment, fullBill.month, fullBill, tariff ?? undefined)}>{t('paymentHistory.downloadReceipt')}</button><button type="button" className="button button-primary" onClick={() => navigate('/user/bills')}>{t('payment.backToBills')}</button></div>
       </div>
     </Modal>
   }
@@ -87,11 +104,30 @@ export function PaymentPanel({ bill, onPaid, onClose }: { bill: Bill; onPaid: (p
   }
 
   const busy = stage === 'processing'
+  const breakdown = tariff ? resolveBillBreakdown(fullBill, tariff) : null
+  const slabs = breakdown?.slabs ?? []
+  const displayUnits = breakdown?.units ?? fullBill.units
+  const displayEnergy = breakdown?.energyCharge ?? fullBill.energyCharge
+  const displayFixed = breakdown?.fixedCharge ?? fullBill.fixedCharge
+  const displayTax = breakdown?.tax ?? fullBill.tax
+  const displayLateFee = breakdown?.lateFee ?? fullBill.lateFee
+  const displayTotal = breakdown?.total ?? fullBill.amount
   return <Modal title={t('payment.title')} onClose={close}>
     <div className="detail-grid pay-summary">
-      <div className="detail-item"><small>{t('payment.units')}</small><strong>{bill.units.toFixed(1)} kWh</strong></div>
-      {bill.lateFee > 0 && <div className="detail-item"><small>{t('payment.lateFee')}</small><strong>{money(bill.lateFee)}</strong></div>}
-      <div className="detail-item"><small>{t('payment.total')}</small><strong>{money(bill.amount)}</strong></div>
+      <div className="detail-item"><small>{t('billDetail.billingMonth')}</small><strong>{month(fullBill.month)}</strong></div>
+      <div className="detail-item"><small>{t('billDetail.meter')}</small><strong>{fullBill.meterId}</strong></div>
+      <div className="detail-item"><small>{t('payment.units')}</small><strong>{displayUnits.toFixed(1)} kWh</strong></div>
+      {slabs.map((s, i) => (
+        <div className="detail-item" key={i}>
+          <small>{s.to !== null ? `Slab ${i + 1} (${s.from}–${s.to})` : `Slab ${i + 1} (>${s.from - 1})`} @ {money(s.rate)}</small>
+          <strong>{s.units.toFixed(1)} × {money(s.rate)} = {money(s.amount)}</strong>
+        </div>
+      ))}
+      <div className="detail-item"><small>{t('billDetail.energy')}</small><strong>{money(displayEnergy)}</strong></div>
+      <div className="detail-item"><small>{t('billDetail.fixed')}</small><strong>{money(displayFixed)}</strong></div>
+      <div className="detail-item"><small>{t('billDetail.tax')}</small><strong>{money(displayTax)}</strong></div>
+      <div className="detail-item"><small>{t('payment.lateFee')}</small><strong>{money(displayLateFee)}</strong></div>
+      <div className="detail-item"><small>{t('payment.total')}</small><strong>{money(displayTotal)}</strong></div>
     </div>
     <form className="form-grid" onSubmit={submit} noValidate>
       <fieldset className="form-span pay-methods">

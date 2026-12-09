@@ -108,4 +108,3 @@ db.zoneSettings = zoneSpecs.map((zone) => ({ id: `settings-${zone.id}`, zoneId: 
 db.enterpriseSettings = [{ id: 'enterprise-default', dataRetentionYears: 7, autoLogoutMinutes: 30, auditRetentionYears: 5, timeZone: 'Asia/Kolkata', language: 'English', currency: 'INR', emailEnabled: true, smsEnabled: true }]
 
 await writeFile(new URL('../db.json', import.meta.url), `${JSON.stringify(db, null, 2)}\n`, 'utf8')
-console.log(`Generated ${db.users.length} users, ${db.meters.length} meters, ${db.bills.length} bills, ${db.billDays.length} bill-day readings, ${db.alerts.length} alerts, ${db.notifications.length} notifications and ${db.auditLogs.length} audit records.`)

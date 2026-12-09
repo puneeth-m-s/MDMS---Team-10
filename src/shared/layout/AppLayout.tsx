@@ -148,6 +148,7 @@ export function AppLayout({ role }: { role: UserRole }) {
   const currentItem = menus[role].find((item) => location.pathname === item.path)
 
   useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
+  useEffect(() => { window.scrollTo(0, 0) }, [location.pathname])
   useEffect(() => {
     void i18n.changeLanguage(language)
     document.documentElement.lang = language

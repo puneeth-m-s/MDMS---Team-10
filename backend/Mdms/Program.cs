@@ -17,6 +17,10 @@ builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddHostedService<OverdueBillsWorker>();
 builder.Services.AddScoped<IPaymentGateway, MockPaymentGateway>();
 builder.Services.AddScoped<PaymentService>();
+builder.Services.AddScoped<NotificationDispatchService>();
+builder.Services.AddScoped<AlertEngineService>();
+builder.Services.AddScoped<ReadingIngestionService>();
+builder.Services.AddHostedService<AlertMonitorWorker>();
 
 builder.Services.AddCors(o => o.AddPolicy("Frontend", p => p
     .WithOrigins("http://localhost:5173", "http://127.0.0.1:5173")
@@ -59,10 +63,27 @@ if (app.Environment.IsDevelopment())
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
+    await db.Database.ExecuteSqlRawAsync("""
+        ALTER TABLE "Alerts" ADD COLUMN IF NOT EXISTS "Rule" text NOT NULL DEFAULT '';
+        ALTER TABLE "Alerts" ADD COLUMN IF NOT EXISTS "UpdatedBy" text NULL;
+        ALTER TABLE "Alerts" ADD COLUMN IF NOT EXISTS "UpdatedAt" timestamp with time zone NULL;
+        ALTER TABLE "Alerts" ADD COLUMN IF NOT EXISTS "Note" text NULL;
+        CREATE TABLE IF NOT EXISTS "Messages" (
+            "Id" text NOT NULL PRIMARY KEY,
+            "UserId" text NULL,
+            "Recipient" text NOT NULL DEFAULT '',
+            "Channel" text NOT NULL DEFAULT '',
+            "Content" text NOT NULL DEFAULT '',
+            "Read" boolean NOT NULL DEFAULT false,
+            "Sent" boolean NOT NULL DEFAULT false,
+            "CreatedAt" timestamp with time zone NOT NULL
+        );
+        """);
 
     var jsonPath = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", "..", "db.json"));
     await DbSeeder.SeedAsync(db, jsonPath, app.Logger);
- await HourlyTopUp.RunAsync(db, app.Logger);
+    await DbSeeder.EnsureZoneCoordinatesAsync(db, app.Logger);
+    await HourlyTopUp.RunAsync(db, app.Logger);
     // Dev only: users without a password get "Mdms@123" (hashed) and a createdAt date.
     var needPassword = await db.Users.Where(u => u.PasswordHash == "").ToListAsync();
     if (needPassword.Count > 0)

@@ -284,3 +284,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .pay-failed .pay-mark,.pay-failed h3{background:#ffeded;color:#c34a55}
 .pay-failed h3{background:none}
 .pay-result .modal-actions{justify-content:center}
+:root[data-theme=dark] .welcome-meta strong{color:var(--ink)}
+:root[data-theme=dark] .welcome-meta small{color:var(--muted)}
+:root[data-theme=dark] .welcome-meta div{border-left-color:var(--line-strong)}
+.stat-grid{margin-bottom:18px}
+.generate-bills-card{margin-bottom:18px}
+.generate-bills-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.generate-bills-row .chart-head{margin:0}
+.generate-bills-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
+.generate-bills-form .field{min-width:170px}
+.generate-bills-form .button{min-height:41px}

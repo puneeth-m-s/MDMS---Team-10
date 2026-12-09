@@ -4,12 +4,14 @@ import { Link, useParams } from 'react-router-dom'
 import { DataTable, type TableColumn } from '../../../shared/components/DataTable'
 import { useApiList, useApiRecord } from '../../../shared/components/useApi'
 import { useConsumptionSeries } from '../../../shared/components/useConsumptionSeries'
+import { usePolling } from '../../../shared/components/usePolling'
 import { ChartCard, EmptyState, Loader, PageHeader, StatCard, StatusBadge, Toast } from '../../../shared/components/ui'
 import { useFormat } from '../../../shared/i18n/useFormat'
 import { groupConsumption, latestDate, previousAnchor, type ChartRange, type ConsumptionInput } from '../../../shared/utils/consumption'
 import { fetchAll } from '../../../services/fetchAll'
 import { useAuth } from '../../auth/services/AuthContext'
 import { PaymentPanel } from '../components/PaymentPanel'
+import { PaymentHistory } from '../components/PaymentHistory'
 import type { Bill, BillDay, ConsumptionPoint, HourlyReading, Meter, NotificationRecord, Payment, Reading, UserRecord, Zone } from '../types'
 
 // The PDF always uses English: its built-in font cannot draw Kannada letters.
@@ -20,24 +22,25 @@ export function DashboardPage() {
   const { locale, money, date } = useFormat()
   const [range, setRange] = useState('Week')
   const [meterId, setMeterId] = useState('')
+  const { tick, lastSynced } = usePolling(10_000)
   const { user: me } = useAuth()
   const userId = me?.id ?? ''
   const { data: user } = useApiRecord<UserRecord>('users', userId)
   const { data: zone } = useApiRecord<Zone>('zones', me?.zoneId ?? '')
-  const { data: meters } = useApiList<Meter>('meters', { ownerId: userId })
+  const { data: meters } = useApiList<Meter>('meters', { ownerId: userId }, tick)
   const meter = meters.find((item) => item.id === meterId) ?? meters[0]
-  const { data: readingRows, loading: readingsLoading, error: readingsError } = useApiList<Reading>('readings', { meterId: meter?.id ?? '', date: meter?.lastReadingAt.slice(0, 10) ?? '' })
+  const { data: readingRows, loading: readingsLoading, error: readingsError } = useApiList<Reading>('readings', { meterId: meter?.id ?? '', date: meter?.lastReadingAt.slice(0, 10) ?? '' }, tick)
   const recentReading = readingsLoading || readingsError ? [] : readingRows
-  const { data: billRows, loading: billsLoading, error: billsError } = useApiList<Bill>('bills', meter ? { userId, meterId: meter.id, _sort: '-month' } : { userId, _sort: '-month' })
+  const { data: billRows, loading: billsLoading, error: billsError } = useApiList<Bill>('bills', meter ? { userId, meterId: meter.id, _sort: '-month' } : { userId, _sort: '-month' }, tick)
   const bills = billsLoading || billsError ? [] : billRows
-  const { points: series } = useConsumptionSeries(meter?.id ?? '', userId, range)
+  const { points: series } = useConsumptionSeries(meter?.id ?? '', userId, range, '', tick)
   const latestBill = bills[0]
   const lastPaid = bills.find((bill) => bill.status === 'Paid')
   const outstanding = bills.filter((bill) => bill.status !== 'Paid').reduce((sum, bill) => sum + bill.amount, 0)
   const today = new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
   return <>
-    <div className="welcome-card"><div><p className="eyebrow">{today.toUpperCase()}</p><h2>{t('dashboard.greeting', { name: user?.name?.split(' ')[0] ?? '' })} 👋</h2><p>{t('dashboard.tagline')}</p></div><div className="welcome-meta"><div><small>{t('dashboard.lastSynced')}</small><strong>{meter ? new Date(meter.lastReadingAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) : '—'}</strong></div><div><small>{t('dashboard.dataSource')}</small><strong>{meter?.id ?? t('dashboard.meterPending')}</strong></div><div><small>{t('dashboard.meterStatus')}</small><strong>{meter ? t(`status.${meter.status}`) : '—'}</strong></div></div></div>
+    <div className="welcome-card"><div><p className="eyebrow">{today.toUpperCase()}</p><h2>{t('dashboard.greeting', { name: user?.name?.split(' ')[0] ?? '' })} 👋</h2><p>{t('dashboard.tagline')}</p></div><div className="welcome-meta"><div><small>{t('dashboard.lastSynced')}</small><strong>{lastSynced.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</strong></div><div><small>{t('dashboard.dataSource')}</small><strong>{meter?.id ?? t('dashboard.meterPending')}</strong></div><div><small>{t('dashboard.meterStatus')}</small><strong>{meter ? t(`status.${meter.status}`) : '—'}</strong></div></div></div>
     <PageHeader title={t('dashboard.title')} subtitle={t('dashboard.subtitle', { zone: zone?.name ?? '—', status: zone ? t(`status.${zone.status}`) : '—' })} action={meters.length > 1 ? <label className="filter-control"><span>{t('dashboard.viewingMeter')}</span><select value={meter?.id ?? ''} onChange={(event) => setMeterId(event.target.value)}>{meters.map((item) => <option key={item.id} value={item.id}>{item.id}{item.address ? ` · ${item.address}` : ''} · {t(`status.${item.status}`)}</option>)}</select></label> : undefined} />
     {(readingsError || billsError) && <p className="data-note" role="alert">{t('dashboard.meterDataError')}</p>}
     <div className="stat-grid">
@@ -72,6 +75,7 @@ export function BillsPage() {
     <PageHeader title={t('bills.title')} subtitle={t('bills.subtitle')} />
     <DataTable<Bill> resource="bills" columns={columns} baseQuery={{ userId: user?.id ?? '' }} searchField="month" searchLabel={t('bills.searchMonth')} filterField="status" filterOptions={['Pending', 'Paid', 'Overdue']} filterLabels={statusLabels} sortField="-month" rowAction={(bill) => <div className="row-actions"><Link className="button button-secondary button-small" to={`/user/bills/${bill.id}`}>{t('bills.view')}</Link>{bill.status !== 'Paid' && <Link className="button button-quiet button-small" to={`/user/bills/${bill.id}#payment`}>{t('bills.pay')}</Link>}</div>} />
     <p className="data-note">{t('bills.note')}</p>
+    <PaymentHistory userId={user?.id ?? ''} />
   </>
 }
 
@@ -175,8 +179,8 @@ type TableRow = { id: string; meterId: string; date: string; reading: number; di
 const RANGES = ['Day', 'Week', 'Month', 'Year'] as const
 
 export function MeterDataPage() {
-  const { t } = useTranslation('pages')
-  const { date } = useFormat()
+  const { t } = useTranslation(['pages', 'translation'])
+  const { date, locale } = useFormat()
   const { user } = useAuth()
   const userId = user?.id ?? ''
   const [range, setRange] = useState<(typeof RANGES)[number]>('Week')
@@ -185,27 +189,32 @@ export function MeterDataPage() {
   const [endDate, setEndDate] = useState('2026-11-25')
   const { data: meter } = useApiList<Meter>('meters', { ownerId: userId })
   const meterId = meter[0]?.id ?? ''
+  const { tick, lastSynced } = usePolling(10_000, Boolean(meterId))
   const [hourly, setHourly] = useState<ConsumptionInput[]>([])
   const [daily, setDaily] = useState<ConsumptionInput[]>([])
-  const [chartLoading, setChartLoading] = useState(false)
-  const [chartFailed, setChartFailed] = useState(false)
+  const [chartState, setChartState] = useState<{ meterId: string; failed: boolean }>({ meterId: '', failed: false })
+  const chartLoading = Boolean(meterId) && chartState.meterId !== meterId
+  const chartFailed = chartState.meterId === meterId && chartState.failed
 
-  // Day and Week are calculated from hourly readings, Month and Year from daily readings.
+  // Day and Week are calculated from hourly readings (last 15 days), Month and Year from daily readings (last 366 days).
   useEffect(() => {
     if (!meterId) return
     let active = true
-    setChartLoading(true)
-    setChartFailed(false)
-    Promise.all([fetchAll<HourlyReading>('hourlyReadings', { meterId }), fetchAll<Reading>('readings', { meterId })])
+    const sinceHour = new Date(Date.now() - 15 * 86_400_000).toISOString()
+    const sinceDay = new Date(Date.now() - 366 * 86_400_000).toISOString().slice(0, 10)
+    Promise.all([
+      fetchAll<HourlyReading>('hourlyReadings', { meterId, 'timestamp:gte': sinceHour }),
+      fetchAll<Reading>('readings', { meterId, 'date:gte': sinceDay }),
+    ])
       .then(([hours, days]) => {
         if (!active) return
         setHourly(hours.map((row) => ({ timestamp: row.timestamp, consumption: row.consumption })))
         setDaily(days.map((row) => ({ timestamp: `${row.date.slice(0, 10)}T00:00:00Z`, consumption: row.difference })))
+        setChartState({ meterId, failed: false })
       })
-      .catch(() => { if (active) setChartFailed(true) })
-      .finally(() => { if (active) setChartLoading(false) })
+      .catch(() => { if (active) setChartState({ meterId, failed: true }) })
     return () => { active = false }
-  }, [meterId])
+  }, [meterId, tick])
 
   const points = useMemo<ConsumptionPoint[]>(() => {
     const key = range.toLowerCase() as ChartRange
@@ -213,7 +222,7 @@ export function MeterDataPage() {
     const anchor = chartDate ? new Date(`${chartDate}T00:00:00Z`) : latestDate(source)
     const current = groupConsumption(source, key, anchor)
     const before = groupConsumption(source, key, previousAnchor(key, anchor))
-    return current.map((bucket, index) => ({ id: `${key}-${index}`, scope: 'user', scopeId: userId, range: key, period: bucket.label, value: bucket.value, previous: before[index]?.value ?? 0 }))
+    return current.slice(0, 60).map((bucket, index) => ({ id: `${key}-${index}`, scope: 'user', scopeId: userId, range: key, period: bucket.label, value: bucket.value, previous: before[index]?.value ?? 0 }))
   }, [range, chartDate, hourly, daily, userId])
   const hasData = points.some((point) => point.value > 0)
 
@@ -223,7 +232,7 @@ export function MeterDataPage() {
     { key: 'difference', title: t('meterData.difference'), render: (row) => `${row.difference.toFixed(1)} kWh` },
     { key: 'notes', title: t('meterData.notes') },
   ]
-  return <><PageHeader title={t('meterData.title')} subtitle={t('meterData.subtitle')} />
+  return <><PageHeader title={t('meterData.title')} subtitle={t('meterData.subtitle')} action={<span className="data-note" role="status">{t('translation:common.lastSynced')}: {lastSynced.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>} />
     <section className="content-card">
       <div className="chart-head"><div><h2>{t('meterData.comparison')}</h2><p>{t('meterData.comparisonSub', { meter: meterId || t('meterData.meterReadings') })}</p></div><div className="range-toggle">{RANGES.map((item) => <button type="button" className={range === item ? 'selected' : ''} key={item} onClick={() => setRange(item)}>{t(`ranges.${item}`)}</button>)}</div></div>
       <div className="date-range-row"><label className="field">{t('meterData.chartDate')}<input type="date" value={chartDate} onChange={(event) => setChartDate(event.target.value)} /></label></div>

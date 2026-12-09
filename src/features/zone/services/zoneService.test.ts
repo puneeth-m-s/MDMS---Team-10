@@ -1,18 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-const { getOne } = vi.hoisted(() => ({ getOne: vi.fn() }))
-vi.mock('../../../services/dataService', () => ({ getList: vi.fn(), getOne, getPage: vi.fn() }))
-
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import * as dataService from '../../../services/dataService'
 import { zoneRecordResources } from './zoneService'
 
 describe('zoneRecordResources', () => {
-  beforeEach(() => vi.clearAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('loads the signed-in zone for the dashboard zone indicator', async () => {
     const zone = { id: 'zone-udupi', name: 'Udupi', status: 'Active' }
-    getOne.mockResolvedValue(zone)
+    const getOneSpy = vi.spyOn(dataService, 'getOne').mockResolvedValueOnce(zone as never)
 
     await expect(zoneRecordResources.zones('zone-udupi')).resolves.toEqual(zone)
-    expect(getOne).toHaveBeenCalledWith('zones', 'zone-udupi')
+    expect(getOneSpy).toHaveBeenCalledWith('zones', 'zone-udupi')
   })
 })

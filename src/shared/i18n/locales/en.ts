@@ -10,6 +10,15 @@ export const en = {
     openNavigation: 'Open navigation', closeNavigation: 'Close navigation', switchToDark: 'Switch to dark theme', switchToLight: 'Switch to light theme',
     profile: 'Profile', logout: 'Log out',
   },
-  common: { search: 'Search', filter: 'Filter', all: 'All', actions: 'Actions', cancel: 'Cancel', save: 'Save' },
+  common: { search: 'Search', filter: 'Filter', all: 'All', actions: 'Actions', cancel: 'Cancel', save: 'Save', lastSynced: 'Last synced' },
+  notifications: {
+    title: 'Notifications',
+    markAllRead: 'Mark all as read',
+    empty: 'No notifications yet',
+    viewAll: 'View all alerts →',
+    viewBill: 'View bill',
+    viewAlerts: 'View alerts',
+    back: '← Back',
+  },
 }
 export type Translation = typeof en

@@ -65,4 +65,37 @@ public static class DbSeeder
         var rows = await db.SaveChangesAsync();
         logger.LogInformation("Seeded {Rows} rows from {Path}.", rows, jsonPath);
     }
+
+    private static readonly Dictionary<string, (double Lat, double Lng)> DefaultZoneCoordinates = new()
+    {
+        ["zone-mangalore"] = (12.9141, 74.8560),
+        ["zone-udupi"] = (13.3409, 74.7421),
+        ["zone-surathkal"] = (13.0068, 74.7946),
+        ["zone-mulki"] = (13.0913, 74.7943),
+    };
+
+    public static async Task EnsureZoneCoordinatesAsync(AppDbContext db, ILogger logger)
+    {
+        var missing = await db.Zones
+            .Where(z => z.Latitude == null || z.Longitude == null)
+            .ToListAsync();
+        if (missing.Count == 0) return;
+
+        var updated = 0;
+        foreach (var zone in missing)
+        {
+            if (DefaultZoneCoordinates.TryGetValue(zone.Id, out var coords))
+            {
+                zone.Latitude ??= coords.Lat;
+                zone.Longitude ??= coords.Lng;
+                updated++;
+            }
+        }
+
+        if (updated > 0)
+        {
+            await db.SaveChangesAsync();
+            logger.LogInformation("Backfilled coordinates for {Count} seeded zones.", updated);
+        }
+    }
 }

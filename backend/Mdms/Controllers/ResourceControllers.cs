@@ -6,39 +6,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Mdms.Controllers;
 
-// [Route("zones")]
-// public class ZonesController(AppDbContext db) : ResourceController<Zone>(db)
-// {
-//     protected override IQueryable<Zone> Scope(IQueryable<Zone> q, CurrentUser me) => me.Role switch
-//     {
-//         Roles.Enterprise => q,
-//         Roles.ZoneAdmin or Roles.EndUser => q.Where(z => z.Id == me.ZoneKey),
-//         _ => q.Where(_ => false),
-//     };
-// }
-
-// [Route("users")]
-// public class UsersController(AppDbContext db) : ResourceController<AppUser>(db)
-// {
-//     protected override IQueryable<AppUser> Scope(IQueryable<AppUser> q, CurrentUser me) => me.Role switch
-//     {
-//         Roles.Enterprise => q,
-//         Roles.ZoneAdmin => q.Where(u => u.ZoneId == me.ZoneKey),
-//         Roles.EndUser => q.Where(u => u.Id == me.Id),
-//         _ => q.Where(_ => false),
-//     };
-// }
-
-// [Route("meters")]
-// public class MetersController(AppDbContext db) : ResourceController<Meter>(db)
-// {
-//     protected override IQueryable<Meter> Scope(IQueryable<Meter> q, CurrentUser me)
-//     {
-//         var ids = VisibleMeterIds(me);
-//         return q.Where(m => ids.Contains(m.Id));
-//     }
-// }
-
 [Route("bills")]
 public class BillsController(AppDbContext db) : ResourceController<Bill>(db)
 {
@@ -87,7 +54,9 @@ public class ReadingsController(AppDbContext db) : ResourceController<MeterReadi
     protected override IQueryable<MeterReading> Scope(IQueryable<MeterReading> q, CurrentUser me)
     {
         var ids = VisibleMeterIds(me);
-        return q.Where(r => ids.Contains(r.MeterId));
+        var years = Db.EnterpriseSettings.Select(s => s.DataRetentionYears).FirstOrDefault();
+        var cutoff = DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-(years > 0 ? years : 5)));
+        return q.Where(r => ids.Contains(r.MeterId) && r.Date >= cutoff);
     }
 }
 
@@ -97,7 +66,9 @@ public class HourlyReadingsController(AppDbContext db) : ResourceController<Hour
     protected override IQueryable<HourlyReading> Scope(IQueryable<HourlyReading> q, CurrentUser me)
     {
         var ids = VisibleMeterIds(me);
-        return q.Where(r => ids.Contains(r.MeterId));
+        var years = Db.EnterpriseSettings.Select(s => s.DataRetentionYears).FirstOrDefault();
+        var cutoff = DateTime.UtcNow.AddYears(-(years > 0 ? years : 5));
+        return q.Where(r => ids.Contains(r.MeterId) && r.Timestamp >= cutoff);
     }
 }
 
@@ -111,36 +82,27 @@ public class AlertsController(AppDbContext db) : ResourceController<Alert>(db)
     }
 }
 
-// Notifications are personal: every role sees only its own, even the Enterprise.
-// [Route("notifications")]
-// public class NotificationsController(AppDbContext db) : ResourceController<AppNotification>(db)
-// {
-//     protected override IQueryable<AppNotification> Scope(IQueryable<AppNotification> q, CurrentUser me) =>
-//         q.Where(n => n.UserId == me.Id);
-// }
+public record ExportAuditRequest(string Format, string Resource);
 
 [Authorize(Roles = Roles.Enterprise)] // anyone else gets 403 Forbidden
 [Route("auditLogs")]
-public class AuditLogsController(AppDbContext db) : ResourceController<AuditLog>(db)
+public class AuditLogsController(AppDbContext db, Mdms.Services.AuditService audit) : ResourceController<AuditLog>(db)
 {
-    protected override IQueryable<AuditLog> Scope(IQueryable<AuditLog> q, CurrentUser me) => q;
+    protected override IQueryable<AuditLog> Scope(IQueryable<AuditLog> q, CurrentUser me)
+    {
+        var years = Db.EnterpriseSettings.Select(s => s.AuditRetentionYears).FirstOrDefault();
+        var cutoff = DateTime.UtcNow.AddYears(-(years > 0 ? years : 5));
+        return q.Where(a => a.Timestamp >= cutoff);
+    }
+
+    [HttpPost("export")]
+    [Authorize]
+    public async Task<IActionResult> RecordExport([FromBody] ExportAuditRequest req)
+    {
+        var format = string.IsNullOrWhiteSpace(req.Format) ? "CSV" : req.Format.Trim().ToUpperInvariant();
+        var resource = string.IsNullOrWhiteSpace(req.Resource) ? "Report" : req.Resource.Trim();
+        audit.Record(User, $"Export {format}", resource);
+        await Db.SaveChangesAsync();
+        return NoContent();
+    }
 }
-
-// [Route("zoneSettings")]
-// public class ZoneSettingsController(AppDbContext db) : ResourceController<ZoneSettings>(db)
-// {
-//     protected override IQueryable<ZoneSettings> Scope(IQueryable<ZoneSettings> q, CurrentUser me) => me.Role switch
-//     {
-//         Roles.Enterprise => q,
-//         Roles.ZoneAdmin => q.Where(s => s.ZoneId == me.ZoneKey),
-//         _ => q.Where(_ => false),
-//     };
-// }
-
-// Every logged-in role may read the organisation settings (the auto-logout timer, language, currency).
-// Only the Enterprise will be allowed to change them, in 3.4.
-// [Route("enterpriseSettings")]
-// public class EnterpriseSettingsController(AppDbContext db) : ResourceController<EnterpriseSettings>(db)
-// {
-//     protected override IQueryable<EnterpriseSettings> Scope(IQueryable<EnterpriseSettings> q, CurrentUser me) => q;
-// }

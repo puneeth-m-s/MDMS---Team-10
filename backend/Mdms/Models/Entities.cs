@@ -128,6 +128,22 @@ public class Alert
     public string Title { get; set; } = "";
     public string Severity { get; set; } = "";
     public string Status { get; set; } = "";
+    public string Rule { get; set; } = "";
+    public string? UpdatedBy { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+    public string? Note { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class MessageLog
+{
+    public string Id { get; set; } = "";
+    public string? UserId { get; set; }
+    public string Recipient { get; set; } = "";
+    public string Channel { get; set; } = ""; // Email | SMS
+    public string Content { get; set; } = "";
+    public bool Read { get; set; }
+    public bool Sent { get; set; }
     public DateTime CreatedAt { get; set; }
 }
 

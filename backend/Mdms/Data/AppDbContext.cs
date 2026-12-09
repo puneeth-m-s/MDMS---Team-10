@@ -18,7 +18,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<ZoneSettings> ZoneSettings => Set<ZoneSettings>();
     public DbSet<EnterpriseSettings> EnterpriseSettings => Set<EnterpriseSettings>();
-public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<MessageLog> Messages => Set<MessageLog>();
     protected override void OnModelCreating(ModelBuilder b)
     {
         // Foreign keys. Zone.AdminId is deliberately NOT one: zones and users point at
@@ -49,6 +50,11 @@ b.Entity<Payment>().Property(x => x.Amount).HasPrecision(12, 2);
 b.Entity<Payment>().HasIndex(x => x.BillId).IsUnique().HasFilter("\"Status\" = 'Success'");
 foreach (var p in new[] { nameof(Bill.Units), nameof(Bill.EnergyCharge), nameof(Bill.FixedCharge), nameof(Bill.Tax), nameof(Bill.LateFee) })
     b.Entity<Bill>().Property(p).HasPrecision(12, 2);
+
+        b.Entity<MeterReading>().HasIndex(x => new { x.MeterId, x.Date });
+        b.Entity<MeterReading>().HasIndex(x => x.Date);
+        b.Entity<HourlyReading>().HasIndex(x => new { x.MeterId, x.Timestamp });
+        b.Entity<HourlyReading>().HasIndex(x => x.Timestamp);
     }
     
 }

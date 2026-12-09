@@ -24,6 +24,12 @@ export const knPages: typeof enPages = {
     searchMonth: 'ಬಿಲ್ಲಿಂಗ್ ತಿಂಗಳನ್ನು ಹುಡುಕಿ', view: 'ನೋಡಿ', pay: 'ಪಾವತಿಸಿ', payBill: 'ಬಿಲ್ ಪಾವತಿಸಿ',
     note: 'ಎಲ್ಲಾ ಬಿಲ್‌ಗಳನ್ನು ಪ್ರತಿ ತಿಂಗಳ 1ನೇ ತಾರೀಖಿನಂದು ರಚಿಸಲಾಗುತ್ತದೆ.',
   },
+  paymentHistory: {
+    title: 'ಪಾವತಿ ಇತಿಹಾಸ', subtitle: 'ನಿಮ್ಮ ಖಾತೆಯ ಯಶಸ್ವಿ ಮತ್ತು ನಿರಾಕರಿಸಿದ ಪಾವತಿಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.',
+    date: 'ದಿನಾಂಕ', billMonth: 'ಬಿಲ್ ತಿಂಗಳು', amount: 'ಮೊತ್ತ', method: 'ವಿಧಾನ', status: 'ಸ್ಥಿತಿ', transactionId: 'ವಹಿವಾಟು ಐಡಿ',
+    downloadReceipt: 'ರಸೀದಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ', preparingReceipt: 'ರಸೀದಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…', receiptFailed: 'ರಸೀದಿಯನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    loadingMonth: 'ಬಿಲ್ ತಿಂಗಳು ಲೋಡ್ ಆಗುತ್ತಿದೆ', monthUnavailable: 'ಬಿಲ್ ಲಭ್ಯವಿಲ್ಲ',
+  },
   billDetail: {
     title: 'ಬಿಲ್ ವಿವರಗಳು', allBills: '← ಎಲ್ಲಾ ಬಿಲ್‌ಗಳು', notFound: 'ಬಿಲ್ ಸಿಗಲಿಲ್ಲ', notFoundMessage: 'ಈ ಬಿಲ್ ಇನ್ನು ಲಭ್ಯವಿಲ್ಲದಿರಬಹುದು.',
     summary: 'ಬಿಲ್ ಸಾರಾಂಶ', billingMonth: 'ಬಿಲ್ಲಿಂಗ್ ತಿಂಗಳು', totalAmount: 'ಒಟ್ಟು ಮೊತ್ತ', dueDate: 'ಗಡುವು ದಿನಾಂಕ', status: 'ಸ್ಥಿತಿ',

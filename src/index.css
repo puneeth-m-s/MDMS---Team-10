@@ -103,3 +103,6 @@
 .pay-failed .pay-mark,.pay-failed h3{background:#ffeded;color:#c34a55}
 .pay-failed h3{background:none}
 .pay-result .modal-actions{justify-content:center}
+:root[data-theme=dark] .welcome-meta strong{color:var(--ink)}
+:root[data-theme=dark] .welcome-meta small{color:var(--muted)}
+:root[data-theme=dark] .welcome-meta div{border-left-color:var(--line-strong)}

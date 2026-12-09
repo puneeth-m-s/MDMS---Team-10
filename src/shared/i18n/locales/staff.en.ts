@@ -13,6 +13,19 @@ export const enStaff = {
     critical: 'Critical alerts', criticalHint: 'Open across all zones', chart: 'Average consumption by zone', recent: 'Recent critical alerts', recentSub: 'Needs attention across the organisation.',
     mapTitle: 'Zones on the map', mapSub: "Select a marker to see its customers, this month's consumption and critical alerts.",
   },
+  billingTotals: {
+    billed: 'Billed this month', collected: 'Collected this month', outstanding: 'Outstanding balance', overdue: 'Overdue bills',
+    monthToDate: 'Month to date', unpaid: 'Across unpaid bills', overdueHint: 'Currently overdue', loadError: 'Billing totals could not be loaded.',
+  },
+  billGeneration: {
+    title: 'Generate bills', subtitle: 'Generate bills for active meters with readings in a finished month.',
+    month: 'Billing month', action: 'Generate bills', working: 'Generating…',
+    result: '{{created}} created for {{month}}; {{skipped}} skipped ({{alreadyBilled}} already billed, {{noReadings}} without readings).',
+    failed: 'Bills could not be generated. Please try again.',
+    resetDev: 'Reset unpaid (Dev)', resettingDev: 'Resetting…',
+    resetResult: 'Cleared {{cleared}} unpaid bills for {{month}} ({{kept}} paid/with payments kept). Click Generate bills to recreate them.',
+    resetFailed: 'Could not reset unpaid bills for that month.',
+  },
   zones: {
     title: 'Zone management', subtitle: 'Service areas managed by the enterprise.', add: '＋ Add zone', search: 'Search zones', edit: 'Edit zone', activate: 'Activate zone', deactivate: 'Deactivate zone',
     activateTitle: 'Activate zone', deactivateTitle: 'Deactivate zone', confirmActivate: 'Activate {{name}}? Its meters stay deactivated until the zone admin activates them.',
@@ -69,6 +82,7 @@ export const enStaff = {
   // },
  zdash: {
     title: 'Zone {{zone}} is {{status}}',
+    zoneDeactivated: 'This zone is deactivated. Contact your Enterprise administrator if you need access restored.',
     addMeter: '＋ Add meter',
     activeMeters: 'Active meters',
     activeMetersHint: 'Across your zone',
@@ -107,7 +121,14 @@ export const enStaff = {
     title: 'Reports & analytics', subtitle: 'Review consumption trends for a selected meter and date range.', meter: 'Meter', trendTitle: 'Energy use trend', trendSub: 'Selected meter consumption over time.',
     chartTitle: 'Consumption trend', summaryTitle: 'Summary by day', summarySub: '{{count}} readings in selected period.',
   },
-  zalerts: { title: 'Zone alerts', subtitle: 'Review meter and consumption alerts for your zone.' },
+  zalerts: {
+    title: 'Zone alerts', subtitle: 'Review meter and consumption alerts for your zone.',
+    tabAll: 'All', tabCritical: 'Critical', tabWarning: 'Warning', tabResolved: 'Resolved',
+    acknowledge: 'Acknowledge', resolve: 'Resolve', note: 'Note',
+    notePlaceholder: 'Add an acknowledgement or resolution note…',
+    updatedBy: 'Updated by', viewMeter: 'View meter',
+    statusUpdated: 'Alert marked as {{status}}.', statusFailed: 'Could not update alert status.',
+  },
   zsettings: {
     unavailableTitle: 'Zone settings unavailable', unavailableMsg: 'Settings are unavailable.', title: 'Zone settings', subtitle: 'Alert thresholds and notification channels for your zone.', thresholds: 'Alert thresholds',
     thresholdsSub: 'These values are used to decide when a meter raises an alert.', high: 'High consumption (kWh/day)', low: 'Low consumption (kWh/day)', frequency: 'Abnormal reading frequency (hours)',

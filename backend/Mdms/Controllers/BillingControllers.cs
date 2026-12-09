@@ -12,7 +12,6 @@ public record GenerateBillsRequest(string Month, bool Rebuild = false);
 [ApiController]
 [Authorize]
 [Route("billing")]
-// public class BillingController(AppDbContext db, BillingService billing, IWebHostEnvironment env) : ControllerBase
 public class BillingController(AppDbContext db, BillingService billing, AuditService audit, IWebHostEnvironment env) : ControllerBase
 {
     // The front end reads the tariff from here, so the values are written in one place only.
@@ -29,17 +28,17 @@ public class BillingController(AppDbContext db, BillingService billing, AuditSer
         if (DateOnly.ParseExact(req.Month + "-01", "yyyy-MM-dd").AddMonths(1) > today)
             return BadRequest(new { code = "VALIDATION", message = "That month has not finished yet." });
 
-        // Development only: throw away unpaid bills of the month so the seeded fake bills can be rebuilt.
+        // Development only: throw away unpaid bills without payments so the seeded fake bills can be rebuilt.
         if (req.Rebuild && env.IsDevelopment())
         {
-            // var ids = db.Bills.Where(b => b.Month == req.Month && b.Status != "Paid").Select(b => b.Id);
-            var ids = db.Bills.Where(b => b.Month == req.Month).Select(b => b.Id);
+            var ids = db.Bills
+                .Where(b => b.Month == req.Month && b.Status != "Paid" && !db.Payments.Any(p => p.BillId == b.Id))
+                .Select(b => b.Id);
             await db.BillDays.Where(d => ids.Contains(d.BillId)).ExecuteDeleteAsync();
             await db.Bills.Where(b => ids.Contains(b.Id)).ExecuteDeleteAsync();
         }
 
 
-        // return Ok(await billing.GenerateAsync(req.Month, today));
         var result = await billing.GenerateAsync(req.Month, today);
 audit.Record(User, "Generate bills", $"Bills {req.Month}: {result.Created} created");
 await db.SaveChangesAsync();

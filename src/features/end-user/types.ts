@@ -13,3 +13,5 @@ export interface Payment {
   failureReason: string | null
   createdAt: string
 }
+
+export type { Bill, BillDay, ConsumptionPoint, HourlyReading, Meter, NotificationRecord, PageResult, Reading, UserRecord, Zone } from '../../shared/types'

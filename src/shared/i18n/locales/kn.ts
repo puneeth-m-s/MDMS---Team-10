@@ -12,5 +12,14 @@ export const kn: Translation = {
     openNavigation: 'ನ್ಯಾವಿಗೇಷನ್ ತೆರೆಯಿರಿ', closeNavigation: 'ನ್ಯಾವಿಗೇಷನ್ ಮುಚ್ಚಿ', switchToDark: 'ಡಾರ್ಕ್ ಥೀಮ್‌ಗೆ ಬದಲಿಸಿ', switchToLight: 'ಲೈಟ್ ಥೀಮ್‌ಗೆ ಬದಲಿಸಿ',
     profile: 'ಪ್ರೊಫೈಲ್', logout: 'ಲಾಗ್ ಔಟ್',
   },
-  common: { search: 'ಹುಡುಕಿ', filter: 'ಫಿಲ್ಟರ್', all: 'ಎಲ್ಲಾ', actions: 'ಕ್ರಿಯೆಗಳು', cancel: 'ರದ್ದುಮಾಡಿ', save: 'ಉಳಿಸಿ' },
+  common: { search: 'ಹುಡುಕಿ', filter: 'ಫಿಲ್ಟರ್', all: 'ಎಲ್ಲಾ', actions: 'ಕ್ರಿಯೆಗಳು', cancel: 'ರದ್ದುಮಾಡಿ', save: 'ಉಳಿಸಿ', lastSynced: 'ಕೊನೆಯ ಸಿಂಕ್' },
+  notifications: {
+    title: 'ಸೂಚನೆಗಳು',
+    markAllRead: 'ಎಲ್ಲವನ್ನೂ ಓದಿದಂತೆ ಗುರುತಿಸಿ',
+    empty: 'ಇನ್ನೂ ಯಾವುದೇ ಸೂಚನೆಗಳಿಲ್ಲ',
+    viewAll: 'ಎಲ್ಲಾ ಎಚ್ಚರಿಕೆಗಳನ್ನು ನೋಡಿ →',
+    viewBill: 'ಬಿಲ್ ನೋಡಿ',
+    viewAlerts: 'ಎಚ್ಚರಿಕೆಗಳನ್ನು ನೋಡಿ',
+    back: '← ಹಿಂದಕ್ಕೆ',
+  },
 }

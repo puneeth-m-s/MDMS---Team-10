@@ -8,10 +8,19 @@ const RANGES: ChartRange[] = ['day', 'week', 'month', 'year']
 type Scope = ConsumptionPoint['scope']
 const NO_INPUT: ConsumptionInput[] = []
 const NO_ZONE_ROWS: ZoneSeriesRow[] = []
+const MAX_CHART_POINTS = 60
 
-// Loads data whenever `key` changes. State is set only when the request finishes, never inside the effect body.
+function sinceDaysIso(days: number): string {
+  return new Date(Date.now() - days * 86_400_000).toISOString()
+}
+
+function sinceDaysDate(days: number): string {
+  return sinceDaysIso(days).slice(0, 10)
+}
+
+// Loads data whenever `key` or `refreshKey` changes. State is set only when the request finishes, never inside the effect body.
 // `ready` means the data belongs to the current key; `data` keeps the last loaded value so charts don't flash empty.
-function useLoaded<T>(key: string, load: () => Promise<T>, failMessage: string) {
+function useLoaded<T>(key: string, load: () => Promise<T>, failMessage: string, refreshKey = 0) {
   const [state, setState] = useState<{ key: string; data: T | null; failed: boolean }>({ key: '', data: null, failed: false })
 
   useEffect(() => {
@@ -22,7 +31,7 @@ function useLoaded<T>(key: string, load: () => Promise<T>, failMessage: string) 
       .catch(() => { if (active) setState((previous) => ({ key, data: previous.data, failed: true })) })
     return () => { active = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key])
+  }, [key, refreshKey])
 
   const settled = state.key === key
   return {
@@ -41,18 +50,21 @@ function buildPoints(hourly: ConsumptionInput[], daily: ConsumptionInput[], rang
   const anchor = chartDate ? new Date(`${chartDate}T00:00:00Z`) : latestDate(source)
   const current = groupConsumption(source, key, anchor)
   const before = groupConsumption(source, key, previousAnchor(key, anchor))
-  return current.map((bucket, index) => ({ id: `${key}-${index}`, scope, scopeId, range: key, period: bucket.label, value: bucket.value, previous: before[index]?.value ?? 0 }))
+  return current.slice(0, MAX_CHART_POINTS).map((bucket, index) => ({ id: `${key}-${index}`, scope, scopeId, range: key, period: bucket.label, value: bucket.value, previous: before[index]?.value ?? 0 }))
 }
 
-// One customer meter.
-export function useConsumptionSeries(meterId: string, scopeId: string, rangeName: string, chartDate = '') {
+// One customer meter (bounded to last 15 days of hourly and 366 days of daily readings).
+export function useConsumptionSeries(meterId: string, scopeId: string, rangeName: string, chartDate = '', refreshKey = 0) {
   const { data, ready, loading, error } = useLoaded(meterId, async () => {
-    const [hours, days] = await Promise.all([fetchAll<HourlyReading>('hourlyReadings', { meterId }), fetchAll<Reading>('readings', { meterId })])
+    const [hours, days] = await Promise.all([
+      fetchAll<HourlyReading>('hourlyReadings', { meterId, 'timestamp:gte': sinceDaysIso(15) }),
+      fetchAll<Reading>('readings', { meterId, 'date:gte': sinceDaysDate(366) }),
+    ])
     return {
       hourly: hours.map((row): ConsumptionInput => ({ timestamp: row.timestamp, consumption: row.consumption })),
       daily: days.map((row): ConsumptionInput => ({ timestamp: `${row.date.slice(0, 10)}T00:00:00Z`, consumption: row.difference })),
     }
-  }, 'Could not load readings. Check that the API is running.')
+  }, 'Could not load readings. Check that the API is running.', refreshKey)
 
   const hourly = ready && data ? data.hourly : NO_INPUT
   const daily = ready && data ? data.daily : NO_INPUT
@@ -61,11 +73,11 @@ export function useConsumptionSeries(meterId: string, scopeId: string, rangeName
 }
 
 // All meters a zone admin or the enterprise may see. zoneId is optional (enterprise only).
-export function useAggregateSeries(rangeName: string, zoneId = '', chartDate = '') {
+export function useAggregateSeries(rangeName: string, zoneId = '', chartDate = '', refreshKey = 0) {
   const { data, ready, loading, error } = useLoaded(`agg:${zoneId}`, async () => {
     const [hourly, daily] = await Promise.all([getAggregateConsumption('hour', zoneId), getAggregateConsumption('day', zoneId)])
     return { hourly, daily }
-  }, 'Could not load consumption data. Check that the API is running.')
+  }, 'Could not load consumption data. Check that the API is running.', refreshKey)
 
   const hourly = ready && data ? data.hourly : NO_INPUT
   const daily = ready && data ? data.daily : NO_INPUT
@@ -75,7 +87,7 @@ export function useAggregateSeries(rangeName: string, zoneId = '', chartDate = '
 
 // Bars for the enterprise "average consumption by zone" chart. Reloads when refreshKey changes.
 export function useZoneComparison(refreshKey = 0) {
-  const { data, loading } = useLoaded(`cmp:${refreshKey}`, getZoneComparison, '')
+  const { data, loading } = useLoaded('cmp', getZoneComparison, '', refreshKey)
   const points = useMemo<ConsumptionPoint[]>(
     () => (data ?? []).map((row) => ({ id: row.zoneId, scope: 'enterprise', scopeId: 'all', range: 'current', period: row.zoneName, zoneName: row.zoneName, value: row.value, previous: row.previous })),
     [data],
@@ -86,11 +98,11 @@ export function useZoneComparison(refreshKey = 0) {
 export interface ZoneSummary { zoneName: string; value: number; previous: number }
 
 // Zone-by-zone comparison for Day, Week, Month or Year: grouped bars plus a summary per zone.
-export function useZoneReport(rangeName: string, chartDate = '') {
+export function useZoneReport(rangeName: string, chartDate = '', refreshKey = 0) {
   const { data, ready, loading, error } = useLoaded('zone-report', async () => {
     const [hourly, daily] = await Promise.all([getZoneSeries('hour'), getZoneSeries('day')])
     return { hourly, daily }
-  }, 'Could not load the zone comparison. Check that the API is running.')
+  }, 'Could not load the zone comparison. Check that the API is running.', refreshKey)
 
   const hourly = ready && data ? data.hourly : NO_ZONE_ROWS
   const daily = ready && data ? data.daily : NO_ZONE_ROWS

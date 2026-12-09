@@ -1,6 +1,7 @@
 import { useCallback, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import http from '../../../services/http'
 import { importCustomers, importMeters, validateCustomerImport, validateMeterImport } from '../../../services/importApi'
 import type { Query } from '../../../services/dataService'
 import { fetchAll } from '../../../services/fetchAll'
@@ -15,7 +16,9 @@ import { ReportModal } from '../../../shared/components/ReportModal'
 import { UserFormModal } from '../../../shared/components/UserFormModal'
 import { useAggregateSeries, useConsumptionSeries } from '../../../shared/components/useConsumptionSeries'
 import { useApiList, useApiRecord, useCount } from '../../../shared/components/useApi'
+import { usePolling } from '../../../shared/components/usePolling'
 import { ChartCard, ConfirmDialog, EmptyState, Loader, Modal, PageHeader, RowActionMenu, SelectInput, StatCard, StatusBadge, TextInput, Toast, Toggle } from '../../../shared/components/ui'
+import { BillingSummaryCards } from '../../../shared/components/BillingSummaryCards'
 import { useFormat } from '../../../shared/i18n/useFormat'
 import { downloadFile, toCsv } from '../../../shared/utils/csv'
 import { useAuth } from '../../auth/services/AuthContext'
@@ -51,18 +54,21 @@ type Notice = { message: string; tone: 'success' | 'error' } | null
 //   </>
 // }
 export function DashboardPage() {
-  const { t } = useTranslation(['staff', 'pages'])
-  const { number } = useFormat()
+  const { t } = useTranslation(['staff', 'pages', 'translation'])
+  const { number, locale } = useFormat()
+  const { tick, lastSynced } = usePolling(10_000)
   const zoneId = useAuth().user?.zoneId ?? ''
   const { data: zone } = useApiRecord<Zone>('zones', zoneId)
   const [range, setRange] = useState('Week')
-  const meters = useCount('meters', { zoneId, status: 'Active' })
-  const alerts = useCount('alerts', { zoneId, status: 'Open' })
-  const { points: series } = useAggregateSeries(range)
+  const meters = useCount('meters', { zoneId, status: 'Active' }, tick)
+  const alerts = useCount('alerts', { zoneId, status: 'Open' }, tick)
+  const { points: series } = useAggregateSeries(range, '', '', tick)
   const average = series.length ? Math.round(series.reduce((sum, item) => sum + item.value, 0) / series.length) : 0
   const navigate = useNavigate()
   return <>
-    <PageHeader title={t('zdash.title', { zone: zone?.name ?? '—', status: zone ? t(`pages:status.${zone.status}`) : '—' })} action={<><button className="button button-secondary" onClick={() => navigate('/zone/reports?generate=true')}>{t('common.generateReport')}</button><button className="button button-primary" onClick={() => navigate('/zone/meters?add=true')}>{t('zdash.addMeter')}</button></>} />
+    <PageHeader title={t('zdash.title', { zone: zone?.name ?? '—', status: zone ? t(`pages:status.${zone.status}`) : '—' })} subtitle={`${t('translation:common.lastSynced')}: ${lastSynced.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`} action={<><button className="button button-secondary" onClick={() => navigate('/zone/reports?generate=true')}>{t('common.generateReport')}</button><button className="button button-primary" onClick={() => navigate('/zone/meters?add=true')}>{t('zdash.addMeter')}</button></>} />
+    {zone?.status === 'Deactivated' && <div className="data-note" role="alert">{t('zdash.zoneDeactivated')}</div>}
+    <BillingSummaryCards refreshKey={tick} />
     <div className="stat-grid three-cards">
       <StatCard label={t('zdash.activeMeters')} value={number(meters)} hint={t('zdash.activeMetersHint')} tone="green" />
       <StatCard label={t('zdash.avg')} value={`${number(average)} kWh`} hint={t('zdash.avgHint')} />
@@ -322,21 +328,131 @@ export function ReportsPage() {
   </>
 }
 
+type AlertWithLifecycle = AlertRecord & { updatedBy?: string | null; updatedAt?: string | null; note?: string | null }
+type AlertTab = 'all' | 'critical' | 'warning' | 'resolved'
+
 export function AlertsPage() {
   const { t } = useTranslation(['staff', 'pages'])
-  const { short } = useFormat()
+  const { short, dateTime } = useFormat()
+  const navigate = useNavigate()
   const zoneId = useAuth().user?.zoneId ?? ''
-  const [status, setStatus] = useState('')
-  const columns: TableColumn<AlertRecord>[] = [
-    { key: 'title', title: t('f.alert'), sortable: true }, { key: 'meterId', title: t('f.meterId') },
-    { key: 'severity', title: t('f.severity'), render: (row) => <StatusBadge status={row.severity} /> }, { key: 'status', title: t('f.status'), render: (row) => <StatusBadge status={row.status} /> },
+  const [tab, setTab] = useState<AlertTab>('all')
+  const [selected, setSelected] = useState<AlertWithLifecycle | null>(null)
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [toast, setToast] = useState<Notice>(null)
+  const closeToast = useCallback(() => setToast(null), [])
+
+  const openAlert = (alert: AlertWithLifecycle) => {
+    setSelected(alert)
+    setNote(alert.note ?? '')
+  }
+
+  const updateStatus = async (alert: AlertWithLifecycle, nextStatus: 'Acknowledged' | 'Resolved', customNote?: string) => {
+    if (busy) return
+    setBusy(true)
+    try {
+      await http.patch(`/alerts/${alert.id}/status`, { status: nextStatus, note: customNote ?? note })
+      setToast({ message: t('zalerts.statusUpdated', { status: t(`pages:status.${nextStatus}`, { defaultValue: nextStatus }) }), tone: 'success' })
+      setSelected(null)
+      setRefreshKey((k) => k + 1)
+    } catch {
+      setToast({ message: t('zalerts.statusFailed'), tone: 'error' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const columns: TableColumn<AlertWithLifecycle>[] = [
+    { key: 'title', title: t('f.alert'), sortable: true, render: (row) => <button type="button" className="text-button" onClick={() => openAlert(row)}>{row.title}</button> },
+    { key: 'meterId', title: t('f.meterId') },
+    { key: 'severity', title: t('f.severity'), render: (row) => <StatusBadge status={row.severity} /> },
+    { key: 'status', title: t('f.status'), render: (row) => <StatusBadge status={row.status} /> },
     { key: 'createdAt', title: t('f.created'), render: (row) => short(row.createdAt) },
   ]
-  const baseQuery = status ? { zoneId, status } : { zoneId }
+
+  const baseQuery: Query = { zoneId }
+  if (tab === 'critical') baseQuery.severity = 'Critical'
+  else if (tab === 'warning') baseQuery.severity = 'Warning'
+  else if (tab === 'resolved') baseQuery.status = 'Resolved'
+
   const severityLabels = { Critical: t('pages:status.Critical'), Warning: t('pages:status.Warning') }
+  const tabs: { id: AlertTab; label: string }[] = [
+    { id: 'all', label: t('zalerts.tabAll') },
+    { id: 'critical', label: t('zalerts.tabCritical') },
+    { id: 'warning', label: t('zalerts.tabWarning') },
+    { id: 'resolved', label: t('zalerts.tabResolved') },
+  ]
+
   return <>
-    <PageHeader title={t('zalerts.title')} subtitle={t('zalerts.subtitle')} action={<label className="filter-control"><span>{t('alerts.statusFilter')}</span><select value={status} onChange={(event) => setStatus(event.target.value)}><option value="">{t('f.allStatuses')}</option><option value="Open">{t('pages:status.Open')}</option><option value="Resolved">{t('pages:status.Resolved')}</option></select></label>} />
-    <DataTable<AlertRecord> resource="alerts" columns={columns} baseQuery={baseQuery} searchField="title" searchLabel={t('alerts.search')} filterField="severity" filterOptions={['Critical', 'Warning']} filterLabels={severityLabels} sortField="-createdAt" />
+    <PageHeader title={t('zalerts.title')} subtitle={t('zalerts.subtitle')} />
+    <div className="tabs" role="tablist" style={{ marginBottom: 14 }}>
+      {tabs.map((item) => (
+        <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}>
+          {item.label}
+        </button>
+      ))}
+    </div>
+    <DataTable<AlertWithLifecycle>
+      resource="alerts"
+      columns={columns}
+      baseQuery={baseQuery}
+      refreshKey={refreshKey}
+      searchField="title"
+      searchLabel={t('alerts.search')}
+      filterField="severity"
+      filterOptions={['Critical', 'Warning']}
+      filterLabels={severityLabels}
+      sortField="-createdAt"
+      rowAction={(row) => row.status === 'Resolved' ? null : (
+        <RowActionMenu
+          actions={[
+            ...(row.status === 'Open' ? [{ label: t('zalerts.acknowledge'), onClick: () => openAlert(row) }] : []),
+            { label: t('zalerts.resolve'), onClick: () => openAlert(row) },
+          ]}
+        />
+      )}
+    />
+    {selected && (
+      <Modal title={selected.title} onClose={() => setSelected(null)}>
+        <div className="detail-grid" style={{ marginBottom: 14 }}>
+          <div className="detail-item"><small>{t('f.meterId')}</small><strong>{selected.meterId}</strong></div>
+          <div className="detail-item"><small>{t('f.severity')}</small><strong><StatusBadge status={selected.severity} /></strong></div>
+          <div className="detail-item"><small>{t('f.status')}</small><strong><StatusBadge status={selected.status} /></strong></div>
+          <div className="detail-item"><small>{t('f.created')}</small><strong>{dateTime(selected.createdAt)}</strong></div>
+          {selected.updatedBy && <div className="detail-item"><small>{t('zalerts.updatedBy')}</small><strong>{selected.updatedBy}</strong></div>}
+          {selected.updatedAt && <div className="detail-item"><small>{t('f.lastUpdated')}</small><strong>{dateTime(selected.updatedAt)}</strong></div>}
+        </div>
+        {selected.status !== 'Resolved' ? (
+          <div className="form-grid">
+            <label className="field form-span">
+              {t('zalerts.note')}
+              <textarea rows={3} value={note} placeholder={t('zalerts.notePlaceholder')} onChange={(e) => setNote(e.target.value)} />
+            </label>
+            <div className="form-actions">
+              <button type="button" className="button button-secondary" onClick={() => { setSelected(null); navigate(`/zone/meters?search=${encodeURIComponent(selected.meterId)}`) }}>{t('zalerts.viewMeter')}</button>
+              {selected.status === 'Open' && (
+                <button type="button" className="button button-secondary" disabled={busy} onClick={() => void updateStatus(selected, 'Acknowledged')}>
+                  {t('zalerts.acknowledge')}
+                </button>
+              )}
+              <button type="button" className="button button-primary" disabled={busy} onClick={() => void updateStatus(selected, 'Resolved')}>
+                {t('zalerts.resolve')}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {selected.note && <p className="data-note">{t('zalerts.note')}: {selected.note}</p>}
+            <div className="modal-actions">
+              <button type="button" className="button button-secondary" onClick={() => { setSelected(null); navigate(`/zone/meters?search=${encodeURIComponent(selected.meterId)}`) }}>{t('zalerts.viewMeter')}</button>
+            </div>
+          </>
+        )}
+      </Modal>
+    )}
+    {toast && <Toast tone={toast.tone} onClose={closeToast}>{toast.message}</Toast>}
   </>
 }
 

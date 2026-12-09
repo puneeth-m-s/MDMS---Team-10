@@ -10,6 +10,11 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+bin/
+obj/
+.env*
+!.env.example
+appsettings.Development.json
 *.local
 
 # Editor directories and files
